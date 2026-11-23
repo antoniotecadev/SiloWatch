@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SiloWatch.Domain/SiloWatch.Domain.csproj" />
+    <Project Path="src/SiloWatch.Application/SiloWatch.Application.csproj" />
+    <Project Path="src/SiloWatch.Infrastructure/SiloWatch.Infrastructure.csproj" />
+    <Project Path="src/SiloWatch.Connectors/SiloWatch.Connectors.csproj" />
+    <Project Path="src/SiloWatch.Api/SiloWatch.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SiloWatch.Domain.Tests/SiloWatch.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

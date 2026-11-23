@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Os conectores não dependem do domínio: o gateway só precisa deles. -->
+</Project>

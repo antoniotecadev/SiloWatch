@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- O domínio não depende de nenhum pacote: só regras de negócio. -->
+</Project>

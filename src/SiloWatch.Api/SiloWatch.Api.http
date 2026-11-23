@@ -1,0 +1,17 @@
+# Pedidos de exemplo. No Visual Studio ou no VS Code (extensão REST Client) clica em "Send Request".
+@api = http://localhost:5080
+
+### Listar clientes
+GET {{api}}/api/clientes
+
+### Criar cliente
+POST {{api}}/api/clientes
+Content-Type: application/json
+
+{ "nome": "Cooperativa do Cubal", "nif": null, "contacto": "info@coop-cubal.ao" }
+
+### Listar tipos de grão
+GET {{api}}/api/tipos-grao
+
+### Ver as chaves de parâmetros que podem ser sobrepostas
+GET {{api}}/api/parametros/chaves
