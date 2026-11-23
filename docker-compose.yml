@@ -1,5 +1,13 @@
-# Arranca a base de dados e a API: docker compose up --build
-# Antes, copia .env.example para .env e muda a palavra-passe.
+# SiloWatch em contentores.
+#
+#   docker compose up -d sqlserver                 → só a base de dados (para desenvolver com dotnet run)
+#   docker compose up --build                      → base de dados + API + gateway (como na VPS)
+#   docker compose --profile opcua up -d opcua     → servidor OPC UA de simulação (teste do conector real)
+#
+# Antes, copia .env.example para .env e muda a palavra-passe e a chave do gateway.
+#
+# Nota: numa instalação real o gateway NÃO corre aqui, corre num computador dentro da fábrica.
+# Está neste ficheiro só para a demonstração arrancar com um comando (RNF-17).
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -27,8 +35,35 @@ services:
       ConnectionStrings__SiloWatch: "Server=sqlserver,1433;Database=SiloWatch;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True"
       BaseDados__AplicarMigracoesNoArranque: "true"
       BaseDados__CarregarDadosDemonstracao: "true"
+      Demo__ChaveGateway: ${SILOWATCH_CHAVE_GATEWAY}
     ports:
       - "8080:8080"
 
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    depends_on:
+      - api
+    environment:
+      Gateway__UrlServidor: "http://api:8080"
+      Gateway__ChaveApi: ${SILOWATCH_CHAVE_GATEWAY}
+      Gateway__PastaDados: "/dados"
+    volumes:
+      - gatewaydata:/dados      # o buffer SQLite sobrevive a reinícios do contentor
+    restart: unless-stopped
+
+  # Servidor OPC UA de simulação da Microsoft (OPC PLC). Expõe os 48 sensores do silo S4
+  # definidos em docker/opcua/silo-s4.json, no namespace http://microsoft.com/Opc/OpcPlc/.
+  opcua:
+    image: mcr.microsoft.com/iotedge/opc-plc:2.12.48
+    profiles: ["opcua"]
+    command: ["--pn=50000", "--autoaccept", "--unsecuretransport", "--nf=/nodes/silo-s4.json"]
+    volumes:
+      - ./docker/opcua:/nodes:ro
+    ports:
+      - "127.0.0.1:50000:50000"
+
 volumes:
   sqldata:
+  gatewaydata:

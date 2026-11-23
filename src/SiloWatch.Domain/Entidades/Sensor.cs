@@ -30,4 +30,11 @@ public class Sensor
     public TipoSensor Tipo { get; private set; }
     public EstadoSensor Estado { get; private set; }
     public DateTimeOffset? UltimaLeituraEm { get; private set; }
+
+    /// <summary>Guarda a hora da leitura mais recente. Leituras antigas reenviadas não fazem recuar a data.</summary>
+    public void RegistarLeitura(DateTimeOffset dataHora)
+    {
+        if (UltimaLeituraEm is null || dataHora > UltimaLeituraEm)
+            UltimaLeituraEm = dataHora;
+    }
 }

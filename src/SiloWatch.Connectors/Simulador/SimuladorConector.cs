@@ -1,7 +1,7 @@
 namespace SiloWatch.Connectors.Simulador;
 
 /// <summary>
-/// Conector que finge ser os sensores de um silo. É determinístico: para o mesmo instante e a
+/// Conector que finge ser os sensores de um ou mais silos. É determinístico: para o mesmo instante e a
 /// mesma semente devolve sempre o mesmo valor, o que permite gerar históricos e testar.
 /// O relógio vem de TimeProvider, por isso os testes podem "viajar no tempo".
 /// </summary>
@@ -12,16 +12,18 @@ public sealed class SimuladorConector : IConectorLeitura
     private readonly ConfiguracaoSimulador _config;
     private readonly TimeProvider _relogio;
     private readonly Dictionary<string, SensorSimulado> _sensores;
-    private readonly int _nivelMaximo;
-    private readonly int _totalCabos;
+
+    // Por silo: nível mais alto (o "topo") e número de cabos (para fechar o anel de vizinhos).
+    private readonly Dictionary<string, int> _nivelMaximo;
+    private readonly Dictionary<string, int> _totalCabos;
 
     public SimuladorConector(ConfiguracaoSimulador config, TimeProvider relogio)
     {
         _config = config;
         _relogio = relogio;
         _sensores = config.Sensores.ToDictionary(s => s.Endereco, StringComparer.OrdinalIgnoreCase);
-        _nivelMaximo = config.Sensores.Count == 0 ? 1 : config.Sensores.Max(s => s.Nivel);
-        _totalCabos = config.Sensores.Select(s => s.Cabo).Distinct().Count();
+        _nivelMaximo = config.Sensores.GroupBy(s => s.Silo).ToDictionary(g => g.Key, g => g.Max(s => s.Nivel));
+        _totalCabos = config.Sensores.GroupBy(s => s.Silo).ToDictionary(g => g.Key, g => g.Select(s => s.Cabo).Distinct().Count());
     }
 
     public Task<bool> TestarLigacaoAsync(CancellationToken ct) => Task.FromResult(true);
@@ -93,7 +95,7 @@ public sealed class SimuladorConector : IConectorLeitura
     /// </summary>
     private double TemperaturaNormal(SensorSimulado sensor, DateTimeOffset instante)
     {
-        var proximidadeDoTopo = (double)sensor.Nivel / _nivelMaximo;
+        var proximidadeDoTopo = (double)sensor.Nivel / _nivelMaximo[sensor.Silo];
         var amplitude = _config.AmplitudeDiaria * proximidadeDoTopo * proximidadeDoTopo;
         var horaLocal = instante.ToOffset(FusoLuanda).TimeOfDay.TotalHours;
         var ciclo = amplitude * Math.Sin(2 * Math.PI * (horaLocal - 9) / 24);
@@ -119,7 +121,8 @@ public sealed class SimuladorConector : IConectorLeitura
 
         foreach (var migracao in _config.Cenarios.OfType<CenarioMigracaoHumidade>())
         {
-            if (instante > migracao.Inicio && sensor.Nivel == _nivelMaximo)
+            var siloAfectado = migracao.Silo is null || Igual(migracao.Silo, sensor.Silo);
+            if (siloAfectado && instante > migracao.Inicio && sensor.Nivel == _nivelMaximo[sensor.Silo])
                 efeito += migracao.VelocidadeGrausDia * (instante - migracao.Inicio).TotalDays;
         }
 
@@ -127,18 +130,21 @@ public sealed class SimuladorConector : IConectorLeitura
     }
 
     /// <summary>
-    /// Vizinhos: mesmo cabo um nível acima ou abaixo, ou cabo ao lado no mesmo nível
+    /// Vizinhos: mesmo silo e mesmo cabo um nível acima ou abaixo, ou cabo ao lado no mesmo nível
     /// (os cabos estão num anel, por isso o último é vizinho do primeiro).
     /// </summary>
     private bool SaoVizinhos(SensorSimulado a, SensorSimulado b)
     {
+        if (!Igual(a.Silo, b.Silo))
+            return false;
         if (a.Cabo == b.Cabo)
             return Math.Abs(a.Nivel - b.Nivel) == 1;
         if (a.Nivel != b.Nivel)
             return false;
 
         var diferenca = Math.Abs(a.Cabo - b.Cabo);
-        return diferenca == 1 || (_totalCabos > 2 && diferenca == _totalCabos - 1);
+        var totalCabos = _totalCabos[a.Silo];
+        return diferenca == 1 || (totalCabos > 2 && diferenca == totalCabos - 1);
     }
 
     /// <summary>

@@ -1,3 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Os conectores não dependem do domínio: o gateway só precisa deles. -->
+  <ItemGroup>
+    <!-- Linha 1.5 da biblioteca oficial da OPC Foundation (a 2.0 mudou muito a API e ainda há poucos exemplos). -->
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.378.196" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+  </ItemGroup>
 </Project>

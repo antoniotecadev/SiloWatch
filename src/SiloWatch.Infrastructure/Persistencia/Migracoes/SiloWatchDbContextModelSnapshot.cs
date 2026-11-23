@@ -70,6 +70,122 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.ToTable("Clientes", (string)null);
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Conector", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ConfiguracaoJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("GatewayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GatewayId", "Nome")
+                        .IsUnique();
+
+                    b.ToTable("Conectores", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Gateway", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ChaveApiHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LeiturasPendentes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("UltimoContactoEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UnidadeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChaveApiHash")
+                        .IsUnique();
+
+                    b.HasIndex("UnidadeId");
+
+                    b.ToTable("Gateways", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Leitura", b =>
+                {
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DataHora")
+                        .HasPrecision(0)
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.Property<byte>("Qualidade")
+                        .HasColumnType("tinyint");
+
+                    b.Property<double>("Valor")
+                        .HasColumnType("float");
+
+                    b.HasKey("SensorId", "DataHora");
+
+                    b.ToTable("Leituras", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.MapeamentoTag", b =>
+                {
+                    b.Property<Guid>("SensorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Endereco")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("SensorId");
+
+                    b.HasIndex("ConectorId", "Endereco")
+                        .IsUnique();
+
+                    b.ToTable("MapeamentosTag", (string)null);
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.ParametroSilo", b =>
                 {
                     b.Property<Guid>("SiloId")
@@ -231,6 +347,50 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Conector", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Gateway", null)
+                        .WithMany("Conectores")
+                        .HasForeignKey("GatewayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Gateway", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Unidade", "Unidade")
+                        .WithMany()
+                        .HasForeignKey("UnidadeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Unidade");
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Leitura", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Sensor", null)
+                        .WithMany()
+                        .HasForeignKey("SensorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.MapeamentoTag", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Conector", null)
+                        .WithMany("Mapeamentos")
+                        .HasForeignKey("ConectorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SiloWatch.Domain.Entidades.Sensor", null)
+                        .WithOne()
+                        .HasForeignKey("SiloWatch.Domain.Entidades.MapeamentoTag", "SensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.ParametroSilo", b =>
                 {
                     b.HasOne("SiloWatch.Domain.Entidades.Silo", null)
@@ -341,6 +501,16 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Cliente", b =>
                 {
                     b.Navigation("Unidades");
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Conector", b =>
+                {
+                    b.Navigation("Mapeamentos");
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Gateway", b =>
+                {
+                    b.Navigation("Conectores");
                 });
 
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Silo", b =>

@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\SiloWatch.Domain\SiloWatch.Domain.csproj" />
+    <ProjectReference Include="..\SiloWatch.Contracts\SiloWatch.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    O "contrato" entre o gateway e a API: os objectos que viajam em JSON pela rede.
+    Os dois lados usam exactamente as mesmas classes, por isso não podem desencontrar-se.
+    Depende só dos Connectors (para reutilizar QualidadeLeitura e TipoConector).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\SiloWatch.Connectors\SiloWatch.Connectors.csproj" />
+  </ItemGroup>
+</Project>

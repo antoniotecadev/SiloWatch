@@ -529,3 +529,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 
 # End of https://www.toptal.com/developers/gitignore/api/csharp,aspnetcore
+
+# Dados locais do gateway (buffer SQLite, cópia da configuração, certificados OPC UA)
+dados-gateway/

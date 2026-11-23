@@ -1,12 +1,16 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SiloWatch.Contracts/SiloWatch.Contracts.csproj" />
     <Project Path="src/SiloWatch.Domain/SiloWatch.Domain.csproj" />
     <Project Path="src/SiloWatch.Application/SiloWatch.Application.csproj" />
+    <Project Path="src/SiloWatch.Gateway/SiloWatch.Gateway.csproj" />
     <Project Path="src/SiloWatch.Infrastructure/SiloWatch.Infrastructure.csproj" />
     <Project Path="src/SiloWatch.Connectors/SiloWatch.Connectors.csproj" />
     <Project Path="src/SiloWatch.Api/SiloWatch.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SiloWatch.Api.Tests/SiloWatch.Api.Tests.csproj" />
     <Project Path="tests/SiloWatch.Domain.Tests/SiloWatch.Domain.Tests.csproj" />
+    <Project Path="tests/SiloWatch.Gateway.Tests/SiloWatch.Gateway.Tests.csproj" />
   </Folder>
 </Solution>

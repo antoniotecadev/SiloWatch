@@ -1,5 +1,9 @@
 # Pedidos de exemplo. No Visual Studio ou no VS Code (extensão REST Client) clica em "Send Request".
+# Substitui os {{...}} pelos Id que obtiveres nas respostas anteriores.
 @api = http://localhost:5080
+@chaveGateway = swg_demo_benguela_SO_PARA_DESENVOLVIMENTO_2026
+
+### ===================== Semana 1: cadastros =====================
 
 ### Listar clientes
 GET {{api}}/api/clientes
@@ -15,3 +19,68 @@ GET {{api}}/api/tipos-grao
 
 ### Ver as chaves de parâmetros que podem ser sobrepostas
 GET {{api}}/api/parametros/chaves
+
+### ===================== Semana 2: aquisição de dados =====================
+
+### Estado dos gateways de uma unidade (RF-11)
+GET {{api}}/api/unidades/{{unidadeId}}/gateways
+
+### Criar um gateway (a resposta traz a chave, só desta vez)
+POST {{api}}/api/unidades/{{unidadeId}}/gateways
+Content-Type: application/json
+
+{ "nome": "Gateway Lobito" }
+
+### Detalhe de um gateway, com os conectores
+GET {{api}}/api/gateways/{{gatewayId}}
+
+### Gerar uma chave nova (a antiga deixa de funcionar)
+POST {{api}}/api/gateways/{{gatewayId}}/chave
+
+### Criar um conector OPC UA (fica inactivo)
+POST {{api}}/api/gateways/{{gatewayId}}/conectores
+Content-Type: application/json
+
+{ "nome": "PLC Silo 1", "tipo": "OpcUa", "configuracao": { "url": "opc.tcp://192.168.0.20:4840", "usarSeguranca": true } }
+
+### Mapear todos os sensores de um silo com um modelo de endereço
+POST {{api}}/api/conectores/{{conectorId}}/mapeamentos/automatico
+Content-Type: application/json
+
+{ "silo": "S4", "modelo": "nsu=http://microsoft.com/Opc/OpcPlc/;s={endereco}" }
+
+### Importar mapeamentos de CSV (sensor;endereço — só a primeira ";" separa)
+POST {{api}}/api/conectores/{{conectorId}}/mapeamentos/csv
+Content-Type: text/csv
+
+sensor;endereco
+S1.C1.N1;ns=3;s=Silo1.Cabo1.Nivel1
+S1.C1.N2;ns=3;s=Silo1.Cabo1.Nivel2
+
+### Activar o conector (o gateway apanha a mudança na próxima actualização da configuração)
+POST {{api}}/api/conectores/{{conectorId}}/activar
+
+### Activar um ponto quente no simulador (o gateway aplica-o sozinho)
+PUT {{api}}/api/conectores/{{conectorSimuladorId}}/configuracao
+Content-Type: application/json
+
+{ "configuracao": { "semente": 42, "cenarios": [ { "tipo": "PontoQuente", "endereco": "S3.C2.N4", "inicio": "2026-11-23T08:00:00Z", "velocidadeGrausDia": 0.8 } ] } }
+
+### Último valor de cada sensor de um silo
+GET {{api}}/api/silos/{{siloId}}/leituras/actuais
+
+### Histórico de um sensor (sem datas: últimas 24 h)
+GET {{api}}/api/sensores/{{sensorId}}/leituras
+
+### ===================== O que o gateway faz (com a chave) =====================
+
+### Configuração do gateway
+GET {{api}}/api/gateway/configuracao
+X-Api-Key: {{chaveGateway}}
+
+### Sinal de vida (lote vazio)
+POST {{api}}/api/gateway/leituras
+X-Api-Key: {{chaveGateway}}
+Content-Type: application/json
+
+{ "leiturasPendentes": 0, "leituras": [] }

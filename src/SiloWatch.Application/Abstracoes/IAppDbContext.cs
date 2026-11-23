@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using SiloWatch.Domain.Entidades;
 
 namespace SiloWatch.Application.Abstracoes;
@@ -9,6 +10,7 @@ namespace SiloWatch.Application.Abstracoes;
 /// </summary>
 public interface IAppDbContext
 {
+    // Semana 1: cadastros
     DbSet<Cliente> Clientes { get; }
     DbSet<Unidade> Unidades { get; }
     DbSet<TipoGrao> TiposGrao { get; }
@@ -16,6 +18,15 @@ public interface IAppDbContext
     DbSet<Cabo> Cabos { get; }
     DbSet<Sensor> Sensores { get; }
     DbSet<ParametroSilo> ParametrosSilo { get; }
+
+    // Semana 2: aquisição de dados
+    DbSet<Gateway> Gateways { get; }
+    DbSet<Conector> Conectores { get; }
+    DbSet<MapeamentoTag> MapeamentosTag { get; }
+    DbSet<Leitura> Leituras { get; }
+
+    /// <summary>Para transacções explícitas (ex.: mover mapeamentos de um conector para outro).</summary>
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

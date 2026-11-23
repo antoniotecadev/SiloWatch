@@ -1,26 +1,39 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using SiloWatch.Application.Comum;
 using SiloWatch.Domain.Comum;
 
 namespace SiloWatch.Api;
 
-/// <summary>Transforma uma DomainException numa resposta 400 com a mensagem em português.</summary>
+/// <summary>
+/// Transforma excepções conhecidas em respostas HTTP com a mensagem em português
+/// (em NestJS seria um ExceptionFilter global):
+///   DomainException    → 400 Pedido inválido
+///   ConflitoException  → 409 Conflito (o cliente pode tentar de novo)
+/// Qualquer outra excepção continua a ser um 500.
+/// </summary>
 public sealed class ExcecaoDominioHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext contexto, Exception excecao, CancellationToken ct)
     {
-        if (excecao is not DomainException)
+        var (estado, titulo) = excecao switch
+        {
+            DomainException => (StatusCodes.Status400BadRequest, "Pedido inválido"),
+            ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
+            _ => (0, string.Empty)
+        };
+        if (estado == 0)
             return false;
 
-        contexto.Response.StatusCode = StatusCodes.Status400BadRequest;
+        contexto.Response.StatusCode = estado;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = contexto,
             Exception = excecao,
             ProblemDetails = new ProblemDetails
             {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Pedido inválido",
+                Status = estado,
+                Title = titulo,
                 Detail = excecao.Message
             }
         });

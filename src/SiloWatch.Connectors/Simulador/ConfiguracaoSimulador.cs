@@ -1,7 +1,10 @@
 namespace SiloWatch.Connectors.Simulador;
 
-/// <summary>Um sensor do silo, tal como o simulador o vê: endereço, cabo e nível.</summary>
-public sealed record SensorSimulado(string Endereco, int Cabo, int Nivel);
+/// <summary>
+/// Um sensor, tal como o simulador o vê: endereço, cabo e nível. O Silo só é preciso quando o mesmo
+/// simulador finge vários silos (caso do gateway): sensores de silos diferentes nunca são vizinhos.
+/// </summary>
+public sealed record SensorSimulado(string Endereco, int Cabo, int Nivel, string Silo = "");
 
 public sealed class ConfiguracaoSimulador
 {

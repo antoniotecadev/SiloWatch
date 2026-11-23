@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!--
+    O gateway corre NA FÁBRICA. Lê os conectores, guarda as leituras num SQLite local e envia-as
+    para a API quando há internet (store and forward). Só faz ligações de saída (RNF-02).
+    Não depende do domínio nem da base de dados central: só dos conectores e do contrato.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\SiloWatch.Connectors\SiloWatch.Connectors.csproj" />
+    <ProjectReference Include="..\SiloWatch.Contracts\SiloWatch.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SiloWatch.Gateway.Tests" />
+  </ItemGroup>
+</Project>

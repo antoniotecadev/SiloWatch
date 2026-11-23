@@ -25,5 +25,8 @@ public enum TipoAvaria
 
 public sealed record CenarioSensorAvariado(string Endereco, DateTimeOffset Inicio, TipoAvaria Tipo) : Cenario;
 
-/// <summary>A camada de topo aquece lentamente, como acontece com a migração de humidade.</summary>
-public sealed record CenarioMigracaoHumidade(DateTimeOffset Inicio, double VelocidadeGrausDia = 0.2) : Cenario;
+/// <summary>
+/// A camada de topo aquece lentamente, como acontece com a migração de humidade.
+/// Silo = null afecta todos os silos do simulador; caso contrário, só o silo indicado.
+/// </summary>
+public sealed record CenarioMigracaoHumidade(DateTimeOffset Inicio, double VelocidadeGrausDia = 0.2, string? Silo = null) : Cenario;

@@ -80,10 +80,11 @@ nunca comanda equipamentos da fábrica (RNF-01). Um engenheiro de automação va
 | Aviso "Ainda não existem migrações" | Falta o passo 2 do README |
 | `Login failed for user 'sa'` | A palavra-passe do `.env` é diferente da do `appsettings.json` |
 | Erro de compilação no `Scalar` | Mudou a API do pacote. Fixa uma versão anterior ou troca por `Swashbuckle.AspNetCore` |
+| `AsSplitQuery` não existe (erro CS1061) | Já corrigido: o método vem do pacote Relational, que a Application não usa |
+| Timeout ao ligar ao SQL Server | `localhost` resolve para IPv6 (`::1`) e o Docker só publica em IPv4. Usa `127.0.0.1` |
+| `dotnet ef`: "You must install .NET" | Define `DOTNET_ROOT` e reinicia o VS Code (ver README, secção 11) |
 
-Nota honesta: o domínio, o simulador e os testes foram compilados e executados com o .NET 10. As
-camadas Application, Infrastructure e Api não puderam ser compiladas no ambiente onde foram escritas
-(sem acesso ao NuGet), por isso o primeiro `dotnet build` na tua máquina é o teste final.
+Nota: a solução completa compila e todos os testes passam com o .NET 10 (verificado na semana 2).
 
 ## Exercícios para fazeres sozinho (consolidam a semana)
 

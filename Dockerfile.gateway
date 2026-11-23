@@ -1,0 +1,15 @@
+# Imagem do gateway (Worker Service). Na fábrica pode correr em Docker ou como serviço do Windows/Linux.
+# Etapa 1: compilar
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish src/SiloWatch.Gateway/SiloWatch.Gateway.csproj -c Release -o /app
+
+# Etapa 2: imagem final, só com o runtime (o gateway não precisa do ASP.NET)
+FROM mcr.microsoft.com/dotnet/runtime:10.0
+WORKDIR /app
+COPY --from=build /app .
+# Buffer SQLite, cópia da configuração e certificados OPC UA. Montar um volume aqui.
+ENV Gateway__PastaDados=/dados
+VOLUME ["/dados"]
+ENTRYPOINT ["dotnet", "SiloWatch.Gateway.dll"]

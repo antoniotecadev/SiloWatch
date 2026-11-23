@@ -8,6 +8,7 @@ public static class BaseDadosArranque
     /// <summary>
     /// Aplica as migrações e carrega os dados de demonstração, se a configuração o pedir
     /// (BaseDados:AplicarMigracoesNoArranque e BaseDados:CarregarDadosDemonstracao).
+    /// A chave do gateway de demonstração vem de Demo:ChaveGateway.
     /// </summary>
     public static async Task PrepararBaseDadosAsync(this WebApplication app)
     {
@@ -36,7 +37,8 @@ public static class BaseDadosArranque
 
         if (carregarDemo)
         {
-            await DadosDemonstracao.CarregarAsync(db);
+            var relogio = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+            await DadosDemonstracao.CarregarAsync(db, app.Configuration["Demo:ChaveGateway"], relogio, app.Logger);
             app.Logger.LogInformation("Dados de demonstração verificados.");
         }
     }
