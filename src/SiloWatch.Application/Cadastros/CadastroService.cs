@@ -111,7 +111,6 @@ public sealed class CadastroService(IAppDbContext db)
         var silo = await db.Silos.AsNoTracking()
             .Include(s => s.TipoGrao)
             .Include(s => s.Cabos).ThenInclude(c => c.Sensores)
-            .AsSplitQuery()
             .FirstOrDefaultAsync(s => s.Id == siloId, ct);
 
         if (silo is null)
