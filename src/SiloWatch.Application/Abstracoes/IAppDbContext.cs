@@ -25,6 +25,11 @@ public interface IAppDbContext
     DbSet<MapeamentoTag> MapeamentosTag { get; }
     DbSet<Leitura> Leituras { get; }
 
+    // Semana 3: motor de análise e alertas
+    DbSet<AnaliseSilo> AnalisesSilo { get; }
+    DbSet<Alerta> Alertas { get; }
+    DbSet<Notificacao> Notificacoes { get; }
+
     /// <summary>Para transacções explícitas (ex.: mover mapeamentos de um conector para outro).</summary>
     DatabaseFacade Database { get; }
 

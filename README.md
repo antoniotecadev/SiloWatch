@@ -7,8 +7,9 @@ e indica que silo escoar primeiro, em toneladas e kwanzas.
 O SiloWatch é uma camada de decisão no **nível 3 da pirâmide ISA-95**. Não substitui sensores, PLCs
 nem o WinCC: lê os dados que eles já produzem e acrescenta análise, recomendação e visão de negócio.
 
-> Estado: **semana 2 de 6** concluída. Os dados já fluem da fábrica (simulada ou OPC UA real) até à
-> base de dados central, sem perdas quando a internet falha. O motor de análise chega na semana 3.
+> Estado: **semana 3 de 6** concluída. Os dados fluem da fábrica (simulada ou OPC UA real) até à base
+> de dados central, sem perdas quando a internet falha, e o motor de análise transforma-os em estado de
+> cada sensor, índice de risco de cada silo e alertas por email. O dashboard chega na semana 4.
 
 ---
 
@@ -44,7 +45,7 @@ A solução tem duas partes, instaladas em sítios diferentes:
  │  recolhe → buffer SQLite → envia │  só de   │  cadastros · leituras · gateways    │
  │                                  │  dentro  │            │                        │
  └──────────────────────────────────┘ para fora│            ▼                        │
-                                               │  Motor de análise (semana 3)        │
+                                               │  Motor de análise → alertas, email  │
                                                │  Dashboard Blazor (semana 4)        │
                                                └─────────────────────────────────────┘
 ```
@@ -60,7 +61,7 @@ A solução tem duas partes, instaladas em sítios diferentes:
 - **Nada se duplica (RNF-07).** A chave primária `(SensorId, DataHora)` torna o envio idempotente:
   reenviar um lote não cria leituras repetidas.
 - **Camadas (RNF-14).** O domínio não depende de nada (nem de SQL Server, nem de HTTP), por isso as
-  regras testam-se em milissegundos.
+  regras testam-se em milissegundos. As regras de análise (RN-01 a RN-05) são funções puras do domínio.
 
 ---
 
@@ -69,15 +70,15 @@ A solução tem duas partes, instaladas em sítios diferentes:
 ```
 SiloWatch.slnx
 ├─ src/
-│  ├─ SiloWatch.Domain          Entidades e regras de negócio. Zero dependências.
-│  ├─ SiloWatch.Application     Casos de uso (cadastros, gateways, ingestão, leituras).
+│  ├─ SiloWatch.Domain          Entidades, regras de negócio e motor de análise. Zero dependências.
+│  ├─ SiloWatch.Application     Casos de uso (cadastros, gateways, ingestão, leituras, análise, alertas).
 │  ├─ SiloWatch.Infrastructure  EF Core + SQL Server, migrações, dados de demonstração.
 │  ├─ SiloWatch.Connectors      IConectorLeitura, simulador e conector OPC UA.
 │  ├─ SiloWatch.Contracts       Objectos trocados entre o gateway e a API (JSON).
 │  ├─ SiloWatch.Api             API ASP.NET Core (minimal APIs), OpenAPI + Scalar.
 │  └─ SiloWatch.Gateway         Worker Service que corre na fábrica.
 ├─ tests/
-│  ├─ SiloWatch.Domain.Tests    Domínio, simulador e configuração dos conectores.
+│  ├─ SiloWatch.Domain.Tests    Domínio, motor de análise, alertas, simulador e conectores.
 │  ├─ SiloWatch.Gateway.Tests   Store and forward: buffer, envio, recolha.
 │  └─ SiloWatch.Api.Tests       Integração: API real + SQL Server real (Testcontainers).
 ├─ docker/opcua/                Nós do servidor OPC UA de simulação.
@@ -122,6 +123,11 @@ Gateway ──► Contracts ──► Connectors          (o gateway não conhec
  3. API: IngestaoService
     └─ valida (sensor da unidade do gateway? data no futuro? valor numérico?)
        └─ salta as que já existem (idempotência) → grava → actualiza Sensor.UltimaLeituraEm
+          └─ põe o silo na fila de análise
+
+ 4. MotorAnaliseWorker (a cada lote e de hora a hora)
+    └─ leituras das últimas 72 h → RN-04 avariado? → RN-01, RN-02, RN-03 → estado de cada sensor
+       └─ RN-05 índice de risco do silo → alertas (novos ou actualizados) → email / SMS / WhatsApp
 ```
 
 O gateway pede a sua configuração (`GET /api/gateway/configuracao`) de 5 em 5 minutos e guarda uma
@@ -141,9 +147,9 @@ aqui que um técnico activa conectores, muda mapeamentos ou liga cenários do si
 ### A) Desenvolvimento (API e gateway com `dotnet run`)
 
 ```bash
-# 1. Base de dados (uma vez)
+# 1. Base de dados e caixa de email de testes (uma vez)
 cp .env.example .env
-docker compose up -d sqlserver
+docker compose up -d sqlserver mailpit           # emails dos alertas em http://localhost:8025
 
 # 2. API (aplica as migrações e cria os dados de demonstração no arranque)
 dotnet run --project src/SiloWatch.Api          # http://localhost:5080/scalar
@@ -169,7 +175,7 @@ dotnet run --project src/SiloWatch.Gateway -- testar
 ### B) Tudo em contentores (como na VPS)
 
 ```bash
-docker compose up --build     # SQL Server + API (http://localhost:8080/scalar) + gateway
+docker compose up --build     # SQL Server + API (http://localhost:8080/scalar) + gateway + Mailpit (http://localhost:8025)
 ```
 
 O `.env` tem de ter `SILOWATCH_CHAVE_GATEWAY` (ver `.env.example`).
@@ -208,6 +214,11 @@ Qualquer valor pode vir do `appsettings.json` ou de uma variável de ambiente, e
 | `BaseDados:AplicarMigracoesNoArranque` | Aplica as migrações pendentes no arranque |
 | `BaseDados:CarregarDadosDemonstracao` | Cria o cliente, os silos e o gateway de demonstração, se não existirem |
 | `Demo:ChaveGateway` | Chave do "Gateway Benguela" de demonstração (32+ caracteres) |
+| `Demo:GerarHistoricoInicial` | Gera 96 h de leituras com o simulador para os silos sem histórico completo (o motor precisa de 72 h) |
+| `Analise:Activo` / `Analise:IntervaloMinutos` | Liga o motor; intervalo da ronda de todos os silos (60 min; além disso corre a cada lote) |
+| `Email:Servidor`, `Email:Porta`, `Email:Remetente` | SMTP dos alertas. Vazio = emails só no log. Na demonstração, o Mailpit (`localhost:1025`) |
+| `Notificacoes:Destinatarios` | Quem recebe os alertas (nome, perfil Gestor/Operador/Director/Tecnico, email, telefone) |
+| `Notificacoes:UrlBase` | Endereço da API, para a ligação no email |
 
 ### Gateway (`src/SiloWatch.Gateway/appsettings*.json`, secção `Gateway`)
 
@@ -256,6 +267,9 @@ prontos a usar estão em [src/SiloWatch.Api/SiloWatch.Api.http](src/SiloWatch.Ap
 | Aquisição | `GET/POST /api/unidades/{id}/gateways`, `GET /api/gateways/{id}`, `POST /api/gateways/{id}/chave`, `/activar`, `/desactivar`, `POST /api/gateways/{id}/conectores`, `PUT /api/conectores/{id}/configuracao`, `/activar`, `/desactivar`, `GET/PUT /api/conectores/{id}/mapeamentos`, `POST .../mapeamentos/csv`, `POST .../mapeamentos/automatico` |
 | Leituras | `GET /api/sensores/{id}/leituras?desde&ate`, `GET /api/silos/{id}/leituras/actuais` |
 | Gateway (com `X-Api-Key`) | `GET /api/gateway/configuracao`, `POST /api/gateway/leituras` |
+| Análise | `GET /api/unidades/{id}/analise`, `GET/POST /api/silos/{id}/analise` |
+| Alertas | `GET /api/alertas?estado&unidadeId&siloId&categoria`, `GET /api/alertas/{id}`, `POST /api/alertas/{id}/reconhecer`, `/tratamento`, `/resolver` |
+| Demonstração | `POST /api/demo/silos/{id}/cenario` (ponto quente, avaria, migração, já com dias de histórico), `DELETE /api/demo/silos/{id}/cenario` |
 
 Erros: uma regra de negócio violada responde **400** com a explicação em português (formato
 ProblemDetails); um recurso inexistente responde **404**; uma chave de gateway inválida responde
@@ -271,9 +285,9 @@ dotnet test        # precisa do Docker a correr (os testes da API usam um SQL Se
 
 | Projecto | O que prova |
 | --- | --- |
-| `SiloWatch.Domain.Tests` (53) | Regras das entidades, parâmetros, chaves de gateway, simulador e cenários, leitura da configuração dos conectores, enums iguais nos dois lados do contrato |
+| `SiloWatch.Domain.Tests` (110) | Regras das entidades, parâmetros, chaves de gateway, simulador e cenários, configuração dos conectores; **motor de análise** (regressão, RN-01 a RN-05, com o simulador verdadeiro: sem falsos alarmes e ponto quente apanhado antes do limite); **alertas** (ciclo de vida, sem repetição, resolução automática) |
 | `SiloWatch.Gateway.Tests` (9) | Sem internet nada se apaga; com internet o buffer esvazia por ordem; ligação que cai a meio; resposta perdida reenviada sem duplicar; arranque sem internet com a configuração guardada |
-| `SiloWatch.Api.Tests` (17) | 401 sem chave ou com chave errada; reenvio não duplica; sensor de outra unidade rejeitado; chave regenerada revoga a antiga; gateway desactivado recusado; painel mostra online e pendentes; CSV com endereços OPC UA; erros em português |
+| `SiloWatch.Api.Tests` (21) | 401 sem chave ou com chave errada; reenvio não duplica; sensor de outra unidade rejeitado; chave regenerada revoga a antiga; gateway desactivado recusado; painel mostra online e pendentes; CSV com endereços OPC UA; erros em português; **ponto quente → alerta → notificação → Crítico sem duplicar; ciclo de vida pela API; lote recebido dispara a análise** |
 
 O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre todos os testes em cada `push`.
 
@@ -302,7 +316,7 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre to
 | --- | --- | --- |
 | 1. Fundações | RF-01 a RF-05, RF-07, RNF-01, RNF-17 | [SEMANA-1.md](SEMANA-1.md) |
 | 2. Dados a fluir | RF-06, RF-08, RF-09, RF-11, RNF-02, RNF-05, RNF-06, RNF-07, HU-09, HU-10 | [SEMANA-2.md](SEMANA-2.md) |
-| 3. Motor de análise | RF-14 a RF-19, RF-21 | — |
+| 3. Motor de análise | RF-14 a RF-21 (RF-20 incluído), RN-01 a RN-05, RN-09, RN-10, HU-02, HU-11 | [SEMANA-3.md](SEMANA-3.md) |
 | 4. Ver | RF-28 a RF-30, RF-34, RF-35 | — |
 | 5. Decidir | RF-12, RF-13, RF-23, RF-24, RF-26, RF-27 | — |
 | 6. Apresentar | Should, README final, vídeo | — |
@@ -320,6 +334,8 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre to
 | [0005](docs/adr/0005-idempotencia-pela-chave-primaria.md) | Idempotência pela chave primária (SensorId, DataHora) |
 | [0006](docs/adr/0006-buffer-sqlite-store-and-forward.md) | Buffer SQLite e store and forward no gateway |
 | [0007](docs/adr/0007-opc-ua-biblioteca-1-5.md) | OPC UA com a biblioteca oficial, linha 1.5 |
+| [0008](docs/adr/0008-motor-de-analise-dentro-da-api.md) | Motor de análise: regras no domínio, execução dentro da API |
+| [0009](docs/adr/0009-notificacoes-por-canais.md) | Notificações por canais trocáveis; email com SmtpClient e Mailpit |
 
 ---
 

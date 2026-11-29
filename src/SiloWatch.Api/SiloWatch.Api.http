@@ -84,3 +84,59 @@ X-Api-Key: {{chaveGateway}}
 Content-Type: application/json
 
 { "leiturasPendentes": 0, "leituras": [] }
+
+### ===================== Semana 3: motor de análise e alertas =====================
+
+### Estado de todos os silos da unidade (índice de risco 0–100, estado, alertas abertos)
+GET {{api}}/api/unidades/{{unidadeId}}/analise
+
+### Detalhe da análise de um silo (temperatura, velocidade e dias até ao crítico de cada sensor)
+GET {{api}}/api/silos/{{siloId}}/analise
+
+### Analisar agora (normalmente corre sozinho a cada lote e de hora a hora)
+POST {{api}}/api/silos/{{siloId}}/analise
+
+### DEMONSTRAÇÃO: ponto quente no S3 há 6 dias, a 0,8 °C/dia (alerta de Atenção, "crítico em ~4 dias")
+POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Content-Type: application/json
+
+{ "tipo": "PontoQuente" }
+
+### DEMONSTRAÇÃO: a subida continua (8 dias): o mesmo alerta passa a Crítico e volta a notificar
+POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Content-Type: application/json
+
+{ "tipo": "PontoQuente", "diasDesdeInicio": 8 }
+
+### DEMONSTRAÇÃO: sensor avariado (alerta técnico para a TECNIMIL)
+POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Content-Type: application/json
+
+{ "tipo": "SensorAvariado", "endereco": "S4.C1.N1", "avaria": "ValorParado" }
+
+### DEMONSTRAÇÃO: repor o silo saudável
+DELETE {{api}}/api/demo/silos/{{siloId}}/cenario
+
+### Alertas abertos (os mais graves primeiro). Filtros: estado, unidadeId, siloId, categoria
+GET {{api}}/api/alertas
+
+### Detalhe de um alerta, com as notificações enviadas
+GET {{api}}/api/alertas/{{alertaId}}
+
+### Reconhecer
+POST {{api}}/api/alertas/{{alertaId}}/reconhecer
+Content-Type: application/json
+
+{ "utilizador": "Operador Ana" }
+
+### Em tratamento
+POST {{api}}/api/alertas/{{alertaId}}/tratamento
+Content-Type: application/json
+
+{ "utilizador": "Gestor João" }
+
+### Resolver (exige a acção feita: Arejamento, Transilagem, Escoamento, Inspeccao, Outra)
+POST {{api}}/api/alertas/{{alertaId}}/resolver
+Content-Type: application/json
+
+{ "utilizador": "Gestor João", "accao": "Arejamento", "descricao": "Arejamento das 02h00 às 06h00." }

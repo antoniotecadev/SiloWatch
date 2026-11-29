@@ -31,6 +31,9 @@ public class Sensor
     public EstadoSensor Estado { get; private set; }
     public DateTimeOffset? UltimaLeituraEm { get; private set; }
 
+    /// <summary>O motor de análise (semana 3) é o único que muda o estado do sensor.</summary>
+    public void DefinirEstado(EstadoSensor estado) => Estado = estado;
+
     /// <summary>Guarda a hora da leitura mais recente. Leituras antigas reenviadas não fazem recuar a data.</summary>
     public void RegistarLeitura(DateTimeOffset dataHora)
     {

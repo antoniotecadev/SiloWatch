@@ -22,3 +22,36 @@ public enum QualidadeLeitura { Boa, Duvidosa, Ma }
 
 /// <summary>Estado da ligação de um gateway, calculado a partir do último contacto (RF-11).</summary>
 public enum EstadoLigacao { NuncaLigou, Online, SemLigacao }
+
+// ---------- Semana 3: motor de análise e alertas ----------
+
+/// <summary>Estado do silo, derivado do índice de risco (RN-05). SemDados = nenhum sensor válido.</summary>
+public enum EstadoSilo { SemDados, Normal, Atencao, Critico }
+
+/// <summary>A regra do motor que deu origem a uma ocorrência ou alerta (secção 5 dos requisitos).</summary>
+public enum RegraAnalise
+{
+    /// <summary>RN-01: a temperatura passou um limite absoluto.</summary>
+    TemperaturaAbsoluta,
+    /// <summary>RN-02: a temperatura está a subir depressa (regressão linear).</summary>
+    VelocidadeSubida,
+    /// <summary>RN-03: o sensor está muito mais quente do que os vizinhos.</summary>
+    ComparacaoVizinhos,
+    /// <summary>RN-04: não se pode confiar no sensor.</summary>
+    SensorAvariado
+}
+
+/// <summary>A ordem importa: Critico &gt; Atencao (usado para escalar um alerta).</summary>
+public enum SeveridadeAlerta { Atencao, Critico }
+
+/// <summary>Operacional vai para o gestor e o operador; Tecnico (sensor avariado) vai para a TECNIMIL.</summary>
+public enum CategoriaAlerta { Operacional, Tecnico }
+
+/// <summary>Ciclo de vida do alerta (RN-09).</summary>
+public enum EstadoAlerta { Novo, Reconhecido, EmTratamento, Resolvido }
+
+/// <summary>O que o operador fez para resolver o alerta (RF-20).</summary>
+public enum TipoAccao { Arejamento, Transilagem, Escoamento, Inspeccao, Outra }
+
+/// <summary>Simulada = o canal não está configurado (ou é SMS/WhatsApp, que nesta versão são simulados).</summary>
+public enum EstadoNotificacao { Enviada, Simulada, Falhou }

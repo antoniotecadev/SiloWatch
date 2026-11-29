@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SiloWatch.Application.Abstracoes;
+using SiloWatch.Application.Analise;
 using SiloWatch.Application.Comum;
 using SiloWatch.Contracts;
 using SiloWatch.Domain.Comum;
@@ -14,7 +15,7 @@ namespace SiloWatch.Application.Ingestao;
 /// Antes de gravar, procuramos que pares já existem e saltamo-los. Assim, se o gateway reenviar um
 /// lote (porque a resposta se perdeu na rede), nada é gravado duas vezes e a resposta diz "Duplicadas".
 /// </summary>
-public sealed class IngestaoService(IAppDbContext db, TimeProvider relogio)
+public sealed class IngestaoService(IAppDbContext db, TimeProvider relogio, FilaAnalise filaAnalise)
 {
     /// <summary>Relógios do gateway e do servidor nunca estão perfeitamente acertados; toleramos esta diferença.</summary>
     public static readonly TimeSpan ToleranciaFuturo = TimeSpan.FromMinutes(5);
@@ -40,13 +41,15 @@ public sealed class IngestaoService(IAppDbContext db, TimeProvider relogio)
 
         // 1. Sensores que este gateway pode escrever: os da sua unidade (um gateway nunca escreve noutra fábrica).
         var idsPedidos = leituras.Select(l => l.SensorId).Distinct().ToList();
-        var sensores = await (
+        var autorizados = await (
                 from s in db.Sensores
                 join c in db.Cabos on s.CaboId equals c.Id
                 join si in db.Silos on c.SiloId equals si.Id
                 where si.UnidadeId == gateway.UnidadeId && idsPedidos.Contains(s.Id)
-                select s)
-            .ToDictionaryAsync(s => s.Id, ct);
+                select new { Sensor = s, c.SiloId })
+            .ToListAsync(ct);
+        var sensores = autorizados.ToDictionary(x => x.Sensor.Id, x => x.Sensor);
+        var siloDoSensor = autorizados.ToDictionary(x => x.Sensor.Id, x => x.SiloId);
 
         // 2. Validar cada leitura e tirar duplicados dentro do próprio lote.
         var rejeitadas = new List<LeituraRejeitada>();
@@ -109,6 +112,9 @@ public sealed class IngestaoService(IAppDbContext db, TimeProvider relogio)
             // o gateway volta a tentar e, nessa altura, as leituras contam como duplicadas.
             throw new ConflitoException("O lote chocou com outro envio em curso. Tente novamente.");
         }
+
+        // 5. RF-14: pedir a análise dos silos que receberam leituras novas (corre em segundo plano).
+        filaAnalise.Pedir(candidatas.Values.Select(l => siloDoSensor[l.SensorId]).Distinct());
 
         return new ResultadoIngestao(leituras.Count, candidatas.Count, duplicadas, rejeitadas);
     }

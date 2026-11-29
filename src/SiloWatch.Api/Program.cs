@@ -2,13 +2,19 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Scalar.AspNetCore;
 using SiloWatch.Api;
+using SiloWatch.Api.Analise;
 using SiloWatch.Api.Autenticacao;
 using SiloWatch.Api.Endpoints;
+using SiloWatch.Application.Alertas;
+using SiloWatch.Application.Analise;
 using SiloWatch.Application.Cadastros;
+using SiloWatch.Application.Demonstracao;
 using SiloWatch.Application.Gateways;
 using SiloWatch.Application.Ingestao;
 using SiloWatch.Application.Leituras;
+using SiloWatch.Application.Notificacoes;
 using SiloWatch.Infrastructure;
+using SiloWatch.Infrastructure.Notificacoes;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +29,16 @@ builder.Services.AddScoped<GatewayService>();
 builder.Services.AddScoped<IngestaoService>();
 builder.Services.AddScoped<LeiturasService>();
 builder.Services.AddSingleton(TimeProvider.System);
+
+// Semana 3: motor de análise, alertas e notificações.
+builder.Services.AddSingleton<FilaAnalise>();
+builder.Services.AddScoped<AnaliseService>();
+builder.Services.AddScoped<AlertasService>();
+builder.Services.AddScoped<NotificacaoService>();
+builder.Services.AddScoped<DemonstracaoService>();
+builder.Services.AddHostedService<MotorAnaliseWorker>();
+builder.Services.Configure<OpcoesNotificacoes>(builder.Configuration.GetSection(OpcoesNotificacoes.Seccao));
+builder.Services.Configure<OpcoesEmail>(builder.Configuration.GetSection(OpcoesEmail.Seccao));
 
 // Autenticação dos gateways pela chave X-Api-Key (RNF-05). Os utilizadores (Identity) chegam na semana 4.
 builder.Services.AddAuthentication()
@@ -55,6 +71,7 @@ app.MapSimulador();
 app.MapAquisicao();
 app.MapGatewayIngestao();
 app.MapLeituras();
+app.MapAnalise();
 
 await app.PrepararBaseDadosAsync();
 

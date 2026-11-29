@@ -21,6 +21,11 @@ public sealed class SiloWatchDbContext(DbContextOptions<SiloWatchDbContext> opti
     public DbSet<MapeamentoTag> MapeamentosTag => Set<MapeamentoTag>();
     public DbSet<Leitura> Leituras => Set<Leitura>();
 
+    // Semana 3: motor de análise e alertas
+    public DbSet<AnaliseSilo> AnalisesSilo => Set<AnaliseSilo>();
+    public DbSet<Alerta> Alertas => Set<Alerta>();
+    public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SiloWatchDbContext).Assembly);
 }

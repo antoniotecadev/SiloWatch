@@ -1,7 +1,7 @@
 # SiloWatch em contentores.
 #
-#   docker compose up -d sqlserver                 → só a base de dados (para desenvolver com dotnet run)
-#   docker compose up --build                      → base de dados + API + gateway (como na VPS)
+#   docker compose up -d sqlserver mailpit         → base de dados + caixa de email (para desenvolver com dotnet run)
+#   docker compose up --build                      → base de dados + API + gateway + email (como na VPS)
 #   docker compose --profile opcua up -d opcua     → servidor OPC UA de simulação (teste do conector real)
 #
 # Antes, copia .env.example para .env e muda a palavra-passe e a chave do gateway.
@@ -36,6 +36,12 @@ services:
       BaseDados__AplicarMigracoesNoArranque: "true"
       BaseDados__CarregarDadosDemonstracao: "true"
       Demo__ChaveGateway: ${SILOWATCH_CHAVE_GATEWAY}
+      # Semana 3: histórico de 96 h no primeiro arranque, análise de 5 em 5 min e emails para o Mailpit.
+      Demo__GerarHistoricoInicial: "true"
+      Analise__IntervaloMinutos: "5"
+      Email__Servidor: "mailpit"
+      Email__Porta: "1025"
+      Notificacoes__UrlBase: "http://localhost:8080"
     ports:
       - "8080:8080"
 
@@ -49,9 +55,20 @@ services:
       Gateway__UrlServidor: "http://api:8080"
       Gateway__ChaveApi: ${SILOWATCH_CHAVE_GATEWAY}
       Gateway__PastaDados: "/dados"
+      # Ritmo de demonstração: lê de minuto a minuto e vê configuração nova (cenários) de 30 em 30 s.
+      Gateway__IntervaloRecolhaSegundos: "60"
+      Gateway__IntervaloConfiguracaoSegundos: "30"
     volumes:
       - gatewaydata:/dados      # o buffer SQLite sobrevive a reinícios do contentor
     restart: unless-stopped
+
+  # Caixa de email de testes (RF-21): recebe todos os emails do SiloWatch sem os enviar para fora.
+  # Ver os emails em http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"   # página web com os emails recebidos
+      - "127.0.0.1:1025:1025"   # SMTP (usado pela API com dotnet run)
 
   # Servidor OPC UA de simulação da Microsoft (OPC PLC). Expõe os 48 sensores do silo S4
   # definidos em docker/opcua/silo-s4.json, no namespace http://microsoft.com/Opc/OpcPlc/.

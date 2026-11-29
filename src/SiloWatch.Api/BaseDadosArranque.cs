@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SiloWatch.Application.Demonstracao;
 using SiloWatch.Infrastructure.Persistencia;
 
 namespace SiloWatch.Api;
@@ -40,6 +41,17 @@ public static class BaseDadosArranque
             var relogio = scope.ServiceProvider.GetRequiredService<TimeProvider>();
             await DadosDemonstracao.CarregarAsync(db, app.Configuration["Demo:ChaveGateway"], relogio, app.Logger);
             app.Logger.LogInformation("Dados de demonstração verificados.");
+
+            // Semana 3: o motor precisa de 72 h de leituras para calcular velocidades. No primeiro arranque
+            // da demonstração, gera esse histórico com o simulador (o mesmo que o gateway usa).
+            if (app.Configuration.GetValue("Demo:GerarHistoricoInicial", false))
+            {
+                var demo = scope.ServiceProvider.GetRequiredService<DemonstracaoService>();
+                var geradas = await demo.GerarHistoricoInicialAsync(CancellationToken.None);
+                if (geradas > 0)
+                    app.Logger.LogInformation("Histórico de demonstração gerado: {Leituras} leituras ({Horas} h).",
+                        geradas, DemonstracaoService.HorasHistorico);
+            }
         }
     }
 }
