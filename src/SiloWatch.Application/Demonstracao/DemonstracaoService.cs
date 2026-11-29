@@ -111,13 +111,42 @@ public sealed class DemonstracaoService(
 
         var agora = relogio.GetUtcNow();
         GuardarCenarios(alvo, CenariosDeOutrosSilos(alvo));
-
-        var abertos = await db.Alertas.Where(a => a.SiloId == siloId && a.Estado != EstadoAlerta.Resolvido).ToListAsync(ct);
-        foreach (var alerta in abertos)
-            alerta.Resolver("Demonstração", TipoAccao.Outra, "Cenário de demonstração reposto (silo saudável).", agora);
+        await ResolverAbertosAsync(siloId, agora, ct);
 
         var geradas = await GerarHistoricoAsync(alvo, agora, ct);
         return await RespostaAsync(alvo, "Saudavel", null, agora, geradas, ct);
+    }
+
+    /// <summary>A configuração actual do conector Simulador do silo (para confirmar a reposição mais tarde).</summary>
+    public async Task<string?> ConfiguracaoDoSimuladorAsync(Guid siloId, CancellationToken ct) =>
+        (await CarregarAsync(siloId, ct))?.Conector.ConfiguracaoJson;
+
+    /// <summary>
+    /// Segunda passagem da reposição. O gateway só recebe a configuração nova no pedido seguinte (até 30 s)
+    /// e, entretanto, pode ter enviado leituras ainda com o cenário antigo, que abrem um alerta "solto".
+    /// Corre uns segundos depois de ReporAsync: volta a gerar o histórico e resolve esses alertas.
+    /// Se entretanto alguém activou outro cenário (a configuração mudou), não faz nada.
+    /// </summary>
+    public async Task ConfirmarReposicaoAsync(Guid siloId, string configuracaoEsperada, CancellationToken ct)
+    {
+        var alvo = await CarregarAsync(siloId, ct);
+        if (alvo is null || alvo.Conector.ConfiguracaoJson != configuracaoEsperada)
+            return;
+
+        var agora = relogio.GetUtcNow();
+        var resolvidos = await ResolverAbertosAsync(siloId, agora, ct);
+        await GerarHistoricoAsync(alvo, agora, ct);
+        await analise.AnalisarSiloAsync(siloId, ct);
+        log.LogInformation("Demonstração: reposição do silo {Silo} confirmada ({Alertas} alerta(s) solto(s) resolvido(s)).",
+            alvo.Silo.Codigo, resolvidos);
+    }
+
+    private async Task<int> ResolverAbertosAsync(Guid siloId, DateTimeOffset agora, CancellationToken ct)
+    {
+        var abertos = await db.Alertas.Where(a => a.SiloId == siloId && a.Estado != EstadoAlerta.Resolvido).ToListAsync(ct);
+        foreach (var alerta in abertos)
+            alerta.Resolver("Demonstração", TipoAccao.Outra, "Cenário de demonstração reposto (silo saudável).", agora);
+        return abertos.Count;
     }
 
     /// <summary>

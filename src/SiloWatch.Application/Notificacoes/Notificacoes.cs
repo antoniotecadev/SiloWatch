@@ -19,15 +19,22 @@ public interface ICanalNotificacao
     Task<EstadoNotificacao> EnviarAsync(string destino, string assunto, string corpo, CancellationToken ct);
 }
 
-public enum PerfilDestinatario { Director, Gestor, Operador, Tecnico }
-
-/// <summary>Uma pessoa que recebe alertas. Até existirem utilizadores (semana 4), vem da configuração.</summary>
+/// <summary>Uma pessoa que recebe alertas: um utilizador do SiloWatch ou um destinatário extra da configuração.</summary>
 public sealed class Destinatario
 {
     public string Nome { get; set; } = string.Empty;
-    public PerfilDestinatario Perfil { get; set; }
+    public PerfilUtilizador Perfil { get; set; }
     public string? Email { get; set; }
     public string? Telefone { get; set; }
+}
+
+/// <summary>
+/// Os utilizadores activos com estes perfis que têm acesso à unidade (semana 4). Implementado na
+/// Infrastructure, sobre o ASP.NET Core Identity.
+/// </summary>
+public interface IDirectorioUtilizadores
+{
+    Task<IReadOnlyList<Destinatario>> DestinatariosAsync(Guid unidadeId, IReadOnlyCollection<PerfilUtilizador> perfis, CancellationToken ct);
 }
 
 /// <summary>Secção "Notificacoes" do appsettings.json.</summary>
@@ -35,8 +42,9 @@ public sealed class OpcoesNotificacoes
 {
     public const string Seccao = "Notificacoes";
 
+    /// <summary>Destinatários extra, além dos utilizadores (ex.: uma caixa de correio da equipa de manutenção).</summary>
     public List<Destinatario> Destinatarios { get; set; } = [];
 
-    /// <summary>Endereço público da API, para pôr uma ligação no email (ex.: http://localhost:5080).</summary>
+    /// <summary>Endereço público do frontend (Next.js), para a ligação no email (ex.: http://localhost:3000).</summary>
     public string? UrlBase { get; set; }
 }

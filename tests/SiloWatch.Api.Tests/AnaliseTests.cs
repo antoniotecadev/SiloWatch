@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using SiloWatch.Connectors;
@@ -28,14 +29,14 @@ public sealed class AnaliseTests(ApiFabrica api)
     private async Task<Guid> SiloAsync(string codigo, bool lobito = false)
     {
         var (benguela, armazem) = await api.UnidadesAsync();
-        var silos = await api.CreateClient().GetFromJsonAsync<List<ApiFabrica.SiloItem>>(
+        var silos = await api.Cliente().GetFromJsonAsync<List<ApiFabrica.SiloItem>>(
             $"/api/unidades/{(lobito ? armazem : benguela)}/silos", Json);
         return silos!.Single(s => s.Codigo == codigo).Id;
     }
 
     private async Task<CenarioItem> CenarioAsync(Guid siloId, object? corpo)
     {
-        var resposta = await api.CreateClient().PostAsJsonAsync($"/api/demo/silos/{siloId}/cenario", corpo ?? new { }, Json);
+        var resposta = await api.Cliente().PostAsJsonAsync($"/api/demo/silos/{siloId}/cenario", corpo ?? new { }, Json);
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         return (await resposta.Content.ReadFromJsonAsync<CenarioItem>(Json))!;
     }
@@ -44,7 +45,7 @@ public sealed class AnaliseTests(ApiFabrica api)
     public async Task Marco_da_semana_ponto_quente_vira_alerta_notificado_e_passa_a_critico_sem_duplicar()
     {
         var s3 = await SiloAsync("S3");
-        var http = api.CreateClient();
+        var http = api.Cliente();
 
         // 1. Ponto quente no S3.C2.N4 há 6 dias, a 0,8 °C/dia (o guião da demonstração).
         var cenario = await CenarioAsync(s3, new { tipo = "PontoQuente" });
@@ -85,7 +86,7 @@ public sealed class AnaliseTests(ApiFabrica api)
     public async Task Ciclo_de_vida_do_alerta_pela_API_regista_quem_e_exige_a_accao_para_resolver()
     {
         var s4 = await SiloAsync("S4");
-        var http = api.CreateClient();
+        var http = api.Cliente();
         var cenario = await CenarioAsync(s4, new { tipo = "SensorAvariado", endereco = "S4.C1.N1", avaria = "ValoresAbsurdos" });
 
         var alerta = Assert.Single(cenario.AlertasAbertos, a => a.Sensor == "S4.C1.N1");
@@ -94,31 +95,32 @@ public sealed class AnaliseTests(ApiFabrica api)
         var detalhe = await http.GetFromJsonAsync<AlertaDetalheItem>($"/api/alertas/{alerta.Id}", Json);
         Assert.All(detalhe!.Notificacoes, n => Assert.Equal("tecnico@tecnimil-exemplo.ao", n.Destino)); // técnico, não o operador
 
-        var reconhecido = await (await http.PostAsJsonAsync($"/api/alertas/{alerta.Id}/reconhecer", new { utilizador = "Operador Ana" }, Json))
+        // Quem reconhece vem do token, nunca do corpo do pedido.
+        var operador = api.Cliente(ApiFabrica.Operador);
+        var reconhecido = await (await operador.PostAsync($"/api/alertas/{alerta.Id}/reconhecer", null))
             .Content.ReadFromJsonAsync<AlertaItem>(Json);
-        Assert.Equal(("Reconhecido", "Operador Ana"), (reconhecido!.Estado, reconhecido.ReconhecidoPor));
+        Assert.Equal(("Reconhecido", "Operador de Benguela"), (reconhecido!.Estado, reconhecido.ReconhecidoPor));
 
         // Reconhecer duas vezes → 400 em português.
-        var outraVez = await http.PostAsJsonAsync($"/api/alertas/{alerta.Id}/reconhecer", new { utilizador = "Ana" }, Json);
+        var outraVez = await operador.PostAsync($"/api/alertas/{alerta.Id}/reconhecer", null);
         Assert.Equal(HttpStatusCode.BadRequest, outraVez.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK,
-            (await http.PostAsJsonAsync($"/api/alertas/{alerta.Id}/tratamento", new { utilizador = "Técnico Rui" }, Json)).StatusCode);
+        var tecnico = api.Cliente(ApiFabrica.Tecnico);
+        Assert.Equal(HttpStatusCode.OK, (await tecnico.PostAsync($"/api/alertas/{alerta.Id}/tratamento", null)).StatusCode);
 
         // Resolver sem descrever a acção → 400 (RN-09).
-        var semAccao = await http.PostAsJsonAsync($"/api/alertas/{alerta.Id}/resolver",
-            new { utilizador = "Técnico Rui", accao = "Inspeccao", descricao = "" }, Json);
+        var semAccao = await tecnico.PostAsJsonAsync($"/api/alertas/{alerta.Id}/resolver",
+            new { accao = "Inspeccao", descricao = "" }, Json);
         Assert.Equal(HttpStatusCode.BadRequest, semAccao.StatusCode);
         Assert.Contains("acção", await semAccao.Content.ReadAsStringAsync());
 
-        var resolvido = await (await http.PostAsJsonAsync($"/api/alertas/{alerta.Id}/resolver",
-                new { utilizador = "Técnico Rui", accao = "Inspeccao", descricao = "Sensor substituído." }, Json))
+        var resolvido = await (await tecnico.PostAsJsonAsync($"/api/alertas/{alerta.Id}/resolver",
+                new { accao = "Inspeccao", descricao = "Sensor substituído." }, Json))
             .Content.ReadFromJsonAsync<AlertaItem>(Json);
-        Assert.Equal(("Resolvido", "Técnico Rui", "Inspeccao"), (resolvido!.Estado, resolvido.ResolvidoPor, resolvido.Accao));
+        Assert.Equal(("Resolvido", "Técnico TECNIMIL", "Inspeccao"), (resolvido!.Estado, resolvido.ResolvidoPor, resolvido.Accao));
 
         // Alerta inexistente → 404.
-        Assert.Equal(HttpStatusCode.NotFound,
-            (await http.PostAsJsonAsync($"/api/alertas/{Guid.NewGuid()}/reconhecer", new { utilizador = "Ana" }, Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await operador.PostAsync($"/api/alertas/{Guid.NewGuid()}/reconhecer", null)).StatusCode);
 
         await http.DeleteAsync($"/api/demo/silos/{s4}/cenario");
     }
@@ -128,13 +130,13 @@ public sealed class AnaliseTests(ApiFabrica api)
     {
         var l1 = await SiloAsync("L1", lobito: true);
 
-        var analise = await (await api.CreateClient().PostAsync($"/api/silos/{l1}/analise", null))
+        var analise = await (await api.Cliente().PostAsync($"/api/silos/{l1}/analise", null))
             .Content.ReadFromJsonAsync<AnaliseItem>(Json);
 
         Assert.Equal("SemDados", analise!.Estado);
         Assert.Equal(0, analise.SensoresValidos);
         Assert.All(analise.Sensores, s => Assert.Equal("SemDados", s.Estado));
-        var alertas = await api.CreateClient().GetFromJsonAsync<List<AlertaItem>>($"/api/alertas?siloId={l1}", Json);
+        var alertas = await api.Cliente().GetFromJsonAsync<List<AlertaItem>>($"/api/alertas?siloId={l1}", Json);
         Assert.Empty(alertas!);
     }
 
@@ -154,12 +156,55 @@ public sealed class AnaliseTests(ApiFabrica api)
         ResumoItem? s2Analisado = null;
         for (var i = 0; i < 30 && s2Analisado is null; i++)
         {
-            var resumo = await api.CreateClient().GetFromJsonAsync<List<ResumoItem>>($"/api/unidades/{benguela}/analise", Json);
+            var resumo = await api.Cliente().GetFromJsonAsync<List<ResumoItem>>($"/api/unidades/{benguela}/analise", Json);
             s2Analisado = resumo!.SingleOrDefault(r => r.SiloId == s2 && r.CalculadoEm >= antes && r.Estado == "Normal");
             if (s2Analisado is null) await Task.Delay(500);
         }
 
         Assert.NotNull(s2Analisado);
         Assert.Equal(0, s2Analisado.IndiceRisco);
+    }
+}
+
+/// <summary>A segunda passagem da reposição da demonstração (leituras atrasadas do gateway).</summary>
+[Collection(ColeccaoApi.Nome)]
+public sealed class ReposicaoDemoTests(ApiFabrica api)
+{
+    private static readonly System.Text.Json.JsonSerializerOptions Json = ApiGateway.OpcoesJson;
+
+    [Fact]
+    public async Task Leitura_atrasada_do_gateway_depois_de_repor_e_limpa_pela_confirmacao()
+    {
+        var (benguela, _) = await api.UnidadesAsync();
+        var silos = await api.Cliente().GetFromJsonAsync<List<ApiFabrica.SiloItem>>($"/api/unidades/{benguela}/silos", Json);
+        var s1 = silos!.Single(s => s.Codigo == "S1").Id;
+        var admin = api.Cliente();
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"/api/demo/silos/{s1}/cenario")).StatusCode);
+
+        // O gateway, ainda com a configuração antiga, envia um valor absurdo de um sensor do S1.
+        var sensor = (await api.SensoresAsync(benguela, "S1"))[0];
+        var lote = new LoteLeituras(0, [new LeituraEnvio(sensor, DateTimeOffset.UtcNow, 127.5, QualidadeLeitura.Boa)]);
+        Assert.Equal(HttpStatusCode.OK, (await api.ClienteGateway().PostAsJsonAsync(ApiGateway.RotaLeituras, lote, Json)).StatusCode);
+        await using (var scope = api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<SiloWatch.Application.Analise.AnaliseService>().AnalisarSiloAsync(s1, default);
+        var soltos = await admin.GetFromJsonAsync<List<AnaliseTests.AlertaItem>>($"/api/alertas?siloId={s1}", Json);
+        Assert.Contains(soltos!, a => a.Regra == "SensorAvariado");
+
+        // Se entretanto alguém mudou a configuração, a confirmação não faz nada.
+        await using (var scope = api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<SiloWatch.Application.Demonstracao.DemonstracaoService>()
+                .ConfirmarReposicaoAsync(s1, "{\"outra\":true}", default);
+        Assert.NotEmpty((await admin.GetFromJsonAsync<List<AnaliseTests.AlertaItem>>($"/api/alertas?siloId={s1}", Json))!);
+
+        // Com a configuração esperada, resolve o alerta solto e o silo volta a Normal.
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var demo = scope.ServiceProvider.GetRequiredService<SiloWatch.Application.Demonstracao.DemonstracaoService>();
+            var configuracao = await demo.ConfiguracaoDoSimuladorAsync(s1, default);
+            await demo.ConfirmarReposicaoAsync(s1, configuracao!, default);
+        }
+        Assert.Empty((await admin.GetFromJsonAsync<List<AnaliseTests.AlertaItem>>($"/api/alertas?siloId={s1}", Json))!);
+        var analise = await admin.GetFromJsonAsync<AnaliseTests.AnaliseItem>($"/api/silos/{s1}/analise", Json);
+        Assert.Equal("Normal", analise!.Estado);
     }
 }

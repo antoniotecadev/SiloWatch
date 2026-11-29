@@ -13,7 +13,7 @@ public sealed class GatewaysTests(ApiFabrica api)
 {
     private async Task<(Guid Id, string Chave)> CriarGatewayAsync(Guid unidadeId, string nome)
     {
-        var resposta = await api.CreateClient().PostAsJsonAsync($"/api/unidades/{unidadeId}/gateways", new { nome });
+        var resposta = await api.Cliente().PostAsJsonAsync($"/api/unidades/{unidadeId}/gateways", new { nome });
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
         return (corpo.GetProperty("gateway").GetProperty("id").GetGuid(), corpo.GetProperty("chave").GetString()!);
@@ -21,7 +21,7 @@ public sealed class GatewaysTests(ApiFabrica api)
 
     private async Task<JsonElement> EstadoAsync(Guid unidadeId, Guid gatewayId)
     {
-        var lista = await api.CreateClient().GetFromJsonAsync<JsonElement>($"/api/unidades/{unidadeId}/gateways");
+        var lista = await api.Cliente().GetFromJsonAsync<JsonElement>($"/api/unidades/{unidadeId}/gateways");
         return lista.EnumerateArray().Single(g => g.GetProperty("id").GetGuid() == gatewayId);
     }
 
@@ -44,7 +44,7 @@ public sealed class GatewaysTests(ApiFabrica api)
         var (_, lobito) = await api.UnidadesAsync();
         var (id, antiga) = await CriarGatewayAsync(lobito, "Gateway Lobito B");
 
-        var resposta = await api.CreateClient().PostAsync($"/api/gateways/{id}/chave", null);
+        var resposta = await api.Cliente().PostAsync($"/api/gateways/{id}/chave", null);
         var nova = (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("chave").GetString()!;
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClienteGateway(antiga).GetAsync(ApiGateway.RotaConfiguracao)).StatusCode);
@@ -57,7 +57,7 @@ public sealed class GatewaysTests(ApiFabrica api)
         var (_, lobito) = await api.UnidadesAsync();
         var (id, chave) = await CriarGatewayAsync(lobito, "Gateway Lobito C");
 
-        await api.CreateClient().PostAsync($"/api/gateways/{id}/desactivar", null);
+        await api.Cliente().PostAsync($"/api/gateways/{id}/desactivar", null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.ClienteGateway(chave).GetAsync(ApiGateway.RotaConfiguracao)).StatusCode);
     }
@@ -82,7 +82,7 @@ public sealed class GatewaysTests(ApiFabrica api)
     {
         var (_, lobito) = await api.UnidadesAsync();
         var (id, chave) = await CriarGatewayAsync(lobito, "Gateway Lobito E");
-        var http = api.CreateClient();
+        var http = api.Cliente();
 
         var criado = await (await http.PostAsJsonAsync($"/api/gateways/{id}/conectores",
                 new { nome = "PLC", tipo = "OpcUa", configuracao = new { url = "opc.tcp://plc:4840" } }))
@@ -111,7 +111,7 @@ public sealed class GatewaysTests(ApiFabrica api)
     {
         var (_, lobito) = await api.UnidadesAsync();
         var (id, _) = await CriarGatewayAsync(lobito, "Gateway Lobito F");
-        var http = api.CreateClient();
+        var http = api.Cliente();
         var conectorId = (await (await http.PostAsJsonAsync($"/api/gateways/{id}/conectores",
                 new { nome = "PLC", tipo = "OpcUa", configuracao = new { url = "opc.tcp://plc:4840" } }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -137,7 +137,7 @@ public sealed class GatewaysTests(ApiFabrica api)
     {
         var (_, lobito) = await api.UnidadesAsync();
         var (id, _) = await CriarGatewayAsync(lobito, "Gateway Lobito G");
-        var http = api.CreateClient();
+        var http = api.Cliente();
         var conectorId = (await (await http.PostAsJsonAsync($"/api/gateways/{id}/conectores",
                 new { nome = "PLC", tipo = "OpcUa", configuracao = new { url = "opc.tcp://plc:4840" } }))
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -157,7 +157,7 @@ public sealed class GatewaysTests(ApiFabrica api)
         var (_, lobito) = await api.UnidadesAsync();
         var (id, _) = await CriarGatewayAsync(lobito, "Gateway Lobito H");
 
-        var resposta = await api.CreateClient().PostAsJsonAsync($"/api/gateways/{id}/conectores",
+        var resposta = await api.Cliente().PostAsJsonAsync($"/api/gateways/{id}/conectores",
             new { nome = "PLC", tipo = "OpcUa", configuracao = new[] { 1, 2 } });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);

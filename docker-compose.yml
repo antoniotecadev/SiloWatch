@@ -1,7 +1,7 @@
 # SiloWatch em contentores.
 #
 #   docker compose up -d sqlserver mailpit         → base de dados + caixa de email (para desenvolver com dotnet run)
-#   docker compose up --build                      → base de dados + API + gateway + email (como na VPS)
+#   docker compose up --build                      → base de dados + API + gateway + email + frontend (como na VPS)
 #   docker compose --profile opcua up -d opcua     → servidor OPC UA de simulação (teste do conector real)
 #
 # Antes, copia .env.example para .env e muda a palavra-passe e a chave do gateway.
@@ -41,7 +41,10 @@ services:
       Analise__IntervaloMinutos: "5"
       Email__Servidor: "mailpit"
       Email__Porta: "1025"
-      Notificacoes__UrlBase: "http://localhost:8080"
+      Notificacoes__UrlBase: "http://localhost:3000"
+      # Semana 4: chave dos tokens (JWT) e palavra-passe dos utilizadores de demonstração.
+      Jwt__Chave: ${SILOWATCH_JWT_CHAVE:?Falta SILOWATCH_JWT_CHAVE no .env (ver .env.example)}
+      Demo__PalavraPasse: ${SILOWATCH_DEMO_PALAVRA_PASSE:-SiloWatch!2026}
     ports:
       - "8080:8080"
 
@@ -61,6 +64,18 @@ services:
     volumes:
       - gatewaydata:/dados      # o buffer SQLite sobrevive a reinícios do contentor
     restart: unless-stopped
+
+  # Frontend Next.js (semana 4): http://localhost:3000. Fala com a API pela rede interna do Docker (BFF).
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      - api
+    environment:
+      SILOWATCH_API_URL: "http://api:8080"
+    ports:
+      - "3000:3000"
 
   # Caixa de email de testes (RF-21): recebe todos os emails do SiloWatch sem os enviar para fora.
   # Ver os emails em http://localhost:8025

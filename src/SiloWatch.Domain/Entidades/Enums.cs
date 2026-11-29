@@ -55,3 +55,19 @@ public enum TipoAccao { Arejamento, Transilagem, Escoamento, Inspeccao, Outra }
 
 /// <summary>Simulada = o canal não está configurado (ou é SMS/WhatsApp, que nesta versão são simulados).</summary>
 public enum EstadoNotificacao { Enviada, Simulada, Falhou }
+
+// ---------- Semana 4: utilizadores e perfis ----------
+
+/// <summary>
+/// Perfis do RF-34. O Administrador e o Técnico (TECNIMIL) vêem todas as unidades;
+/// os outros só vêem as unidades que lhes foram atribuídas (RF-35).
+/// </summary>
+public enum PerfilUtilizador { Administrador, Director, Gestor, Operador, Tecnico }
+
+// ---------- Semana 5: lotes, meteorologia e arejamento ----------
+
+/// <summary>Um lote fica Esgotado quando já saiu todo o grão dele.</summary>
+public enum EstadoLote { Activo, Esgotado }
+
+/// <summary>O que se decidiu sobre uma janela de arejamento recomendada (RF-25).</summary>
+public enum EstadoDecisaoArejamento { Aceite, Rejeitada, Executada }

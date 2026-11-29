@@ -128,7 +128,7 @@ public sealed class IngestaoTests(ApiFabrica api)
         for (var i = 0; i < 6; i++)
             await Enviar(http, Lote([sensor], Base.AddMinutes(10 * i)));
 
-        var serie = await api.CreateClient().GetFromJsonAsync<Serie>(
+        var serie = await api.Cliente().GetFromJsonAsync<Serie>(
             $"/api/sensores/{sensor}/leituras?desde={Uri.EscapeDataString(Base.ToString("O"))}&ate={Uri.EscapeDataString(Base.AddHours(1).ToString("O"))}",
             ApiGateway.OpcoesJson);
 

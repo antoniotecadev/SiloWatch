@@ -7,3 +7,5 @@
 TestResults
 .env
 dados-gateway
+**/node_modules
+**/.next

@@ -22,6 +22,41 @@ public static class DadosDemonstracao
     {
         await CarregarCadastrosAsync(db, ct);
         await CarregarAquisicaoAsync(db, chaveGatewayDemo, relogio, logger, ct);
+        await CarregarLotesAsync(db, relogio, ct);
+    }
+
+    // ---------- Semana 5: lotes (stock e preço para o risco em kwanzas) ----------
+
+    /// <summary>
+    /// Um ou dois lotes por silo, com valores ILUSTRATIVOS (preço do milho ~280 000 Kz/t, do trigo ~420 000 Kz/t).
+    /// O S3 tem 800 t de milho, como no guião da demonstração; o S2 tem o grão mais húmido e o S4 o mais antigo,
+    /// para a ordem de escoamento ter desempates interessantes.
+    /// </summary>
+    private static async Task CarregarLotesAsync(SiloWatchDbContext db, TimeProvider relogio, CancellationToken ct)
+    {
+        if (await db.Lotes.AnyAsync(ct))
+            return;
+
+        var agora = relogio.GetUtcNow();
+        var silos = await db.Silos.Include(s => s.Lotes).ToListAsync(ct);
+        var planos = new Dictionary<string, (int Dias, decimal Toneladas, double Humidade, string Origem, decimal Preco)[]>
+        {
+            ["S1"] = [(45, 400, 13.0, "Cooperativa do Huambo", 270_000), (12, 250, 13.5, "Fazenda Caála", 285_000)],
+            ["S2"] = [(30, 600, 14.8, "Cooperativa da Ganda", 275_000)],
+            ["S3"] = [(40, 500, 13.2, "Fazenda Chongoroi", 280_000), (20, 300, 13.6, "Cooperativa do Cubal", 290_000)],
+            ["S4"] = [(75, 450, 12.8, "Importação (Porto do Lobito)", 260_000)],
+            ["L1"] = [(50, 1100, 12.5, "Importação (Porto do Lobito)", 410_000)],
+            ["L2"] = [(25, 700, 13.0, "Importação (Porto do Lobito)", 425_000)],
+        };
+
+        foreach (var silo in silos)
+        {
+            if (!planos.TryGetValue(silo.Codigo, out var lotes))
+                continue;
+            foreach (var l in lotes)
+                db.Lotes.Add(silo.RegistarEntrada(agora.AddDays(-l.Dias), l.Toneladas, l.Humidade, 0.8, l.Origem, l.Preco, agora));
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     // ---------- Semana 1: cliente, unidades, silos, cabos e sensores ----------

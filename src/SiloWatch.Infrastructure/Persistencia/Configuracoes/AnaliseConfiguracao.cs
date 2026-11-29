@@ -16,6 +16,11 @@ internal sealed class AnaliseSiloConfiguracao : IEntityTypeConfiguration<Analise
         b.HasKey(a => a.SiloId);
         b.Property(a => a.Estado).HasConversion<string>().HasMaxLength(20);
         b.Property(a => a.SensoresJson).IsRequired(); // nvarchar(max)
+        b.Property(a => a.StockToneladas).HasPrecision(12, 2);
+        b.Property(a => a.ToneladasRisco).HasPrecision(12, 1);
+        b.Property(a => a.ValorRiscoKz).HasPrecision(18, 0);
+        b.Property(a => a.PrecoMedioToneladaKz).HasPrecision(14, 0);
+        b.Property(a => a.Problema).HasMaxLength(300);
 
         b.HasOne<Silo>()
             .WithOne()

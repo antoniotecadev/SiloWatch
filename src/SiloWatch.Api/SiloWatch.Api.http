@@ -3,54 +3,96 @@
 @api = http://localhost:5080
 @chaveGateway = swg_demo_benguela_SO_PARA_DESENVOLVIMENTO_2026
 
+### ===================== Semana 4: login (corre este primeiro) =====================
+# Os pedidos abaixo usam o token devolvido aqui ({{token}}).
+# @name login
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@silowatch.local", "palavraPasse": "SiloWatch!2026" }
+
+###
+@token = {{login.response.body.token}}
+
+### Quem sou eu (e que unidades vejo)
+GET {{api}}/api/auth/eu
+Authorization: Bearer {{token}}
+
+### Painel (todas as unidades a que tenho acesso)
+GET {{api}}/api/painel
+Authorization: Bearer {{token}}
+
+### Mapa de calor de um silo
+GET {{api}}/api/silos/{{siloId}}/mapa
+Authorization: Bearer {{token}}
+
+### Gráfico de um sensor (72 h, limites e previsão)
+GET {{api}}/api/sensores/{{sensorId}}/grafico?horas=72
+Authorization: Bearer {{token}}
+
+### Utilizadores (só Administrador)
+GET {{api}}/api/utilizadores
+Authorization: Bearer {{token}}
+
 ### ===================== Semana 1: cadastros =====================
 
 ### Listar clientes
 GET {{api}}/api/clientes
+Authorization: Bearer {{token}}
 
 ### Criar cliente
 POST {{api}}/api/clientes
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "nome": "Cooperativa do Cubal", "nif": null, "contacto": "info@coop-cubal.ao" }
 
 ### Listar tipos de grão
 GET {{api}}/api/tipos-grao
+Authorization: Bearer {{token}}
 
 ### Ver as chaves de parâmetros que podem ser sobrepostas
 GET {{api}}/api/parametros/chaves
+Authorization: Bearer {{token}}
 
 ### ===================== Semana 2: aquisição de dados =====================
 
 ### Estado dos gateways de uma unidade (RF-11)
 GET {{api}}/api/unidades/{{unidadeId}}/gateways
+Authorization: Bearer {{token}}
 
 ### Criar um gateway (a resposta traz a chave, só desta vez)
 POST {{api}}/api/unidades/{{unidadeId}}/gateways
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "nome": "Gateway Lobito" }
 
 ### Detalhe de um gateway, com os conectores
 GET {{api}}/api/gateways/{{gatewayId}}
+Authorization: Bearer {{token}}
 
 ### Gerar uma chave nova (a antiga deixa de funcionar)
 POST {{api}}/api/gateways/{{gatewayId}}/chave
+Authorization: Bearer {{token}}
 
 ### Criar um conector OPC UA (fica inactivo)
 POST {{api}}/api/gateways/{{gatewayId}}/conectores
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "nome": "PLC Silo 1", "tipo": "OpcUa", "configuracao": { "url": "opc.tcp://192.168.0.20:4840", "usarSeguranca": true } }
 
 ### Mapear todos os sensores de um silo com um modelo de endereço
 POST {{api}}/api/conectores/{{conectorId}}/mapeamentos/automatico
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "silo": "S4", "modelo": "nsu=http://microsoft.com/Opc/OpcPlc/;s={endereco}" }
 
 ### Importar mapeamentos de CSV (sensor;endereço — só a primeira ";" separa)
 POST {{api}}/api/conectores/{{conectorId}}/mapeamentos/csv
+Authorization: Bearer {{token}}
 Content-Type: text/csv
 
 sensor;endereco
@@ -59,18 +101,22 @@ S1.C1.N2;ns=3;s=Silo1.Cabo1.Nivel2
 
 ### Activar o conector (o gateway apanha a mudança na próxima actualização da configuração)
 POST {{api}}/api/conectores/{{conectorId}}/activar
+Authorization: Bearer {{token}}
 
 ### Activar um ponto quente no simulador (o gateway aplica-o sozinho)
 PUT {{api}}/api/conectores/{{conectorSimuladorId}}/configuracao
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "configuracao": { "semente": 42, "cenarios": [ { "tipo": "PontoQuente", "endereco": "S3.C2.N4", "inicio": "2026-11-23T08:00:00Z", "velocidadeGrausDia": 0.8 } ] } }
 
 ### Último valor de cada sensor de um silo
 GET {{api}}/api/silos/{{siloId}}/leituras/actuais
+Authorization: Bearer {{token}}
 
 ### Histórico de um sensor (sem datas: últimas 24 h)
 GET {{api}}/api/sensores/{{sensorId}}/leituras
+Authorization: Bearer {{token}}
 
 ### ===================== O que o gateway faz (com a chave) =====================
 
@@ -89,54 +135,109 @@ Content-Type: application/json
 
 ### Estado de todos os silos da unidade (índice de risco 0–100, estado, alertas abertos)
 GET {{api}}/api/unidades/{{unidadeId}}/analise
+Authorization: Bearer {{token}}
 
 ### Detalhe da análise de um silo (temperatura, velocidade e dias até ao crítico de cada sensor)
 GET {{api}}/api/silos/{{siloId}}/analise
+Authorization: Bearer {{token}}
 
 ### Analisar agora (normalmente corre sozinho a cada lote e de hora a hora)
 POST {{api}}/api/silos/{{siloId}}/analise
+Authorization: Bearer {{token}}
 
 ### DEMONSTRAÇÃO: ponto quente no S3 há 6 dias, a 0,8 °C/dia (alerta de Atenção, "crítico em ~4 dias")
 POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "tipo": "PontoQuente" }
 
 ### DEMONSTRAÇÃO: a subida continua (8 dias): o mesmo alerta passa a Crítico e volta a notificar
 POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "tipo": "PontoQuente", "diasDesdeInicio": 8 }
 
 ### DEMONSTRAÇÃO: sensor avariado (alerta técnico para a TECNIMIL)
 POST {{api}}/api/demo/silos/{{siloId}}/cenario
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "tipo": "SensorAvariado", "endereco": "S4.C1.N1", "avaria": "ValorParado" }
 
 ### DEMONSTRAÇÃO: repor o silo saudável
 DELETE {{api}}/api/demo/silos/{{siloId}}/cenario
+Authorization: Bearer {{token}}
 
 ### Alertas abertos (os mais graves primeiro). Filtros: estado, unidadeId, siloId, categoria
 GET {{api}}/api/alertas
+Authorization: Bearer {{token}}
 
 ### Detalhe de um alerta, com as notificações enviadas
 GET {{api}}/api/alertas/{{alertaId}}
+Authorization: Bearer {{token}}
 
 ### Reconhecer
 POST {{api}}/api/alertas/{{alertaId}}/reconhecer
-Content-Type: application/json
+Authorization: Bearer {{token}}
 
-{ "utilizador": "Operador Ana" }
 
 ### Em tratamento
 POST {{api}}/api/alertas/{{alertaId}}/tratamento
-Content-Type: application/json
+Authorization: Bearer {{token}}
 
-{ "utilizador": "Gestor João" }
 
 ### Resolver (exige a acção feita: Arejamento, Transilagem, Escoamento, Inspeccao, Outra)
 POST {{api}}/api/alertas/{{alertaId}}/resolver
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "utilizador": "Gestor João", "accao": "Arejamento", "descricao": "Arejamento das 02h00 às 06h00." }
+{ "accao": "Arejamento", "descricao": "Arejamento das 02h00 às 06h00." }
+
+
+### ===================== Semana 5: lotes, arejamento e escoamento =====================
+
+### Stock e lotes de um silo
+GET {{api}}/api/silos/{{siloId}}/lotes
+Authorization: Bearer {{token}}
+
+### Registar a entrada de um lote (Gestor, Técnico ou Administrador; não pode passar da capacidade livre)
+POST {{api}}/api/silos/{{siloId}}/lotes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "toneladas": 100, "humidadeEntrada": 13.5, "impurezas": 1, "origem": "Cooperativa do Huambo", "precoToneladaKz": 280000 }
+
+### Registar uma saída (sai primeiro dos lotes mais antigos)
+POST {{api}}/api/silos/{{siloId}}/saidas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "toneladas": 50, "destino": "Moagem" }
+
+### Meteorologia da unidade (agora e próximas 48 h)
+GET {{api}}/api/unidades/{{unidadeId}}/meteorologia
+Authorization: Bearer {{token}}
+
+### Janelas de arejamento de cada silo (maior risco primeiro)
+GET {{api}}/api/unidades/{{unidadeId}}/arejamento
+Authorization: Bearer {{token}}
+
+### Aceitar uma janela (RF-25). Para rejeitar: "aceitar": false e uma "nota" com o motivo.
+POST {{api}}/api/silos/{{siloId}}/arejamento/decisoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "inicio": "2026-11-30T01:00:00Z", "fim": "2026-11-30T05:00:00Z", "energiaKWh": 60, "aceitar": true }
+
+### Ordem de escoamento com justificação (sem unidadeId: todas as unidades a que tenho acesso)
+GET {{api}}/api/escoamento?unidadeId={{unidadeId}}
+Authorization: Bearer {{token}}
+
+### DEMONSTRAÇÃO: usar a previsão de demonstração (noites frescas e secas) ou a real ("Real")
+PUT {{api}}/api/demo/meteorologia
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "fonte": "Demonstracao" }

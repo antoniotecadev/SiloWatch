@@ -1,19 +1,29 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using SiloWatch.Api;
 using SiloWatch.Api.Analise;
 using SiloWatch.Api.Autenticacao;
 using SiloWatch.Api.Endpoints;
+using SiloWatch.Application.Acesso;
 using SiloWatch.Application.Alertas;
 using SiloWatch.Application.Analise;
 using SiloWatch.Application.Cadastros;
+using SiloWatch.Application.Decisao;
 using SiloWatch.Application.Demonstracao;
+using SiloWatch.Application.Eventos;
 using SiloWatch.Application.Gateways;
 using SiloWatch.Application.Ingestao;
 using SiloWatch.Application.Leituras;
+using SiloWatch.Application.Lotes;
+using SiloWatch.Application.Meteorologia;
 using SiloWatch.Application.Notificacoes;
+using SiloWatch.Application.Painel;
 using SiloWatch.Infrastructure;
+using SiloWatch.Infrastructure.Meteorologia;
 using SiloWatch.Infrastructure.Notificacoes;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,15 +50,73 @@ builder.Services.AddHostedService<MotorAnaliseWorker>();
 builder.Services.Configure<OpcoesNotificacoes>(builder.Configuration.GetSection(OpcoesNotificacoes.Seccao));
 builder.Services.Configure<OpcoesEmail>(builder.Configuration.GetSection(OpcoesEmail.Seccao));
 
-// Autenticação dos gateways pela chave X-Api-Key (RNF-05). Os utilizadores (Identity) chegam na semana 4.
-builder.Services.AddAuthentication()
+// Semana 4: utilizadores, acesso por unidade, dashboard e tempo real.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IUtilizadorActual, UtilizadorActualHttp>();
+builder.Services.AddScoped<ControloAcesso>();
+builder.Services.AddScoped<PainelService>();
+builder.Services.AddSingleton<CanalEventos>();
+builder.Services.AddSingleton<GeradorTokens>();
+builder.Services.Configure<OpcoesJwt>(builder.Configuration.GetSection(OpcoesJwt.Seccao));
+var jwt = builder.Configuration.GetSection(OpcoesJwt.Seccao).Get<OpcoesJwt>() ?? new OpcoesJwt();
+
+// Semana 5: lotes, meteorologia (Open-Meteo, com a previsão de demonstração como alternativa e reserva),
+// arejamento e escoamento.
+builder.Services.AddScoped<LotesService>();
+builder.Services.AddScoped<MeteorologiaService>();
+builder.Services.AddScoped<ArejamentoService>();
+builder.Services.AddScoped<EscoamentoService>();
+builder.Services.AddSingleton(new PreferenciaMeteorologia(
+    builder.Configuration.GetValue("Meteorologia:Fonte", FonteMeteorologia.Real)));
+builder.Services.AddSingleton<IFornecedorMeteorologia, PrevisaoDemonstracao>();
+builder.Services.AddHttpClient<OpenMeteoFornecedor>(c =>
+{
+    c.BaseAddress = new Uri(builder.Configuration.GetValue("Meteorologia:UrlOpenMeteo", "https://api.open-meteo.com/")!);
+    c.Timeout = TimeSpan.FromSeconds(8); // sem internet, não prende a página
+});
+builder.Services.AddTransient<IFornecedorMeteorologia>(sp => sp.GetRequiredService<OpenMeteoFornecedor>());
+builder.Services.AddHostedService<MeteorologiaWorker>();
+
+// Dois tipos de "utilizador":
+//  - pessoas, com um JWT no cabeçalho Authorization: Bearer ... (esquema por omissão);
+//  - gateways, com a chave no cabeçalho X-Api-Key (RNF-05).
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false; // mantém os nomes das claims tal como estão no token ("sub", "name", "perfil")
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Emissor,
+            ValidAudience = jwt.Audiencia,
+            IssuerSigningKey = jwt.ChaveAssinatura(), // falha no arranque se a chave faltar
+            NameClaimType = "name",
+            RoleClaimType = Politicas.ClaimPerfil,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    })
     .AddScheme<AuthenticationSchemeOptions, AutenticacaoGatewayHandler>(AutenticacaoGatewayHandler.Esquema, null);
-builder.Services.AddAuthorizationBuilder()
+
+var autorizacao = builder.Services.AddAuthorizationBuilder()
     .AddPolicy(AutenticacaoGatewayHandler.Politica, p => p
         .AddAuthenticationSchemes(AutenticacaoGatewayHandler.Esquema)
         .RequireAuthenticatedUser());
+Politicas.Registar(autorizacao);
 
-builder.Services.AddOpenApi();
+// OpenAPI com o esquema "Bearer": no Scalar, cola-se o token do POST /api/auth/login e os pedidos levam-no.
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((documento, _, _) =>
+{
+    documento.Components ??= new OpenApiComponents();
+    documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    documento.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Token devolvido por POST /api/auth/login."
+    };
+    documento.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", documento)] = [] }];
+    return Task.CompletedTask;
+}));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ExcecaoDominioHandler>();
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -66,12 +134,15 @@ app.MapOpenApi();                 // /openapi/v1.json
 app.MapScalarApiReference();      // /scalar: página para experimentar a API
 app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 
+app.MapUtilizadores();
 app.MapCadastros();
 app.MapSimulador();
 app.MapAquisicao();
 app.MapGatewayIngestao();
 app.MapLeituras();
 app.MapAnalise();
+app.MapPainel();
+app.MapDecisao();
 
 await app.PrepararBaseDadosAsync();
 

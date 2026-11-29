@@ -3,9 +3,11 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SiloWatch.Application.Abstracoes;
+using SiloWatch.Application.Eventos;
 using SiloWatch.Application.Notificacoes;
 using SiloWatch.Domain.Analise;
 using SiloWatch.Domain.Comum;
+using SiloWatch.Domain.Decisao;
 using SiloWatch.Domain.Entidades;
 using SiloWatch.Domain.Parametros;
 
@@ -21,7 +23,8 @@ public sealed record AnaliseSiloResposta(
     Guid SiloId, string Codigo, string Unidade, DateTimeOffset CalculadoEm, DateTimeOffset? DadosAte,
     bool SemComunicacao, int IndiceRisco, EstadoSilo Estado,
     int SensoresValidos, int SensoresAtencao, int SensoresCriticos, int SensoresAvariados, int SensoresSemDados,
-    double? DiasAteCritico, IReadOnlyList<ResultadoSensor> Sensores);
+    double? DiasAteCritico, IReadOnlyList<ResultadoSensor> Sensores,
+    decimal StockToneladas = 0, decimal ToneladasRisco = 0, decimal ValorRiscoKz = 0, string? Problema = null);
 
 /// <summary>
 /// Caso de uso do motor (RF-14 a RF-17): carrega as leituras recentes de um silo, corre as regras do
@@ -31,6 +34,7 @@ public sealed record AnaliseSiloResposta(
 public sealed class AnaliseService(
     IAppDbContext db,
     NotificacaoService notificacoes,
+    CanalEventos eventos,
     TimeProvider relogio,
     ILogger<AnaliseService> log)
 {
@@ -157,6 +161,17 @@ public sealed class AnaliseService(
         }
         analise.Actualizar(resultado, JsonSerializer.Serialize(resultado.Sensores, OpcoesJson));
 
+        // RN-07: toneladas e kwanzas em risco, a partir dos lotes activos (preço médio pesado pelas toneladas).
+        var lotes = await db.Lotes.AsNoTracking()
+            .Where(l => l.SiloId == silo.Id && l.Estado == EstadoLote.Activo && l.ToneladasActuais > 0)
+            .Select(l => new { l.ToneladasActuais, l.PrecoToneladaKz })
+            .ToListAsync(ct);
+        var stock = lotes.Sum(l => l.ToneladasActuais);
+        var precoMedio = stock == 0 ? 0 : lotes.Sum(l => l.ToneladasActuais * l.PrecoToneladaKz) / stock;
+        var (toneladasRisco, valorRisco) = Risco.EmRisco(stock, resultado.SensoresValidos,
+            resultado.SensoresAtencao + resultado.SensoresCriticos, precoMedio);
+        analise.DefinirRisco(stock, toneladasRisco, valorRisco, Math.Round(precoMedio, 0), Risco.ProblemaPrincipal(resultado.Sensores));
+
         // Alertas (RN-09, RN-10).
         var abertos = await db.Alertas
             .Where(a => a.SiloId == silo.Id && a.Estado != EstadoAlerta.Resolvido)
@@ -173,11 +188,16 @@ public sealed class AnaliseService(
         var porNotificar = abertos.Concat(novos).Where(a => a.PrecisaNotificacao).ToList();
         if (porNotificar.Count > 0)
         {
-            var contexto = new ContextoAlerta(silo.Codigo, silo.Unidade?.Nome ?? string.Empty);
+            var contexto = new ContextoAlerta(silo.UnidadeId, silo.Codigo, silo.Unidade?.Nome ?? string.Empty, toneladasRisco, valorRisco);
             foreach (var alerta in porNotificar)
                 await notificacoes.NotificarAsync(alerta, contexto, ct);
             await db.SaveChangesAsync(ct);
         }
+
+        // Tempo real (RNF-11): os ecrãs abertos actualizam-se.
+        foreach (var alerta in porNotificar)
+            eventos.Publicar(new EventoSiloWatch("alerta", silo.UnidadeId, silo.Id, alerta.Id, alerta.Severidade.ToString(), agora));
+        eventos.Publicar(new EventoSiloWatch("analise", silo.UnidadeId, silo.Id, null, resultado.Estado.ToString(), agora));
 
         return Resposta(analise, silo.Codigo, silo.Unidade?.Nome ?? string.Empty, resultado.Sensores);
     }
@@ -203,5 +223,6 @@ public sealed class AnaliseService(
     private static AnaliseSiloResposta Resposta(AnaliseSilo a, string codigo, string unidade, IReadOnlyList<ResultadoSensor> sensores) =>
         new(a.SiloId, codigo, unidade, a.CalculadoEm, a.DadosAte, a.SemComunicacao, a.IndiceRisco, a.Estado,
             a.SensoresValidos, a.SensoresAtencao, a.SensoresCriticos, a.SensoresAvariados, a.SensoresSemDados,
-            a.DiasAteCritico, sensores.OrderBy(s => s.Cabo).ThenBy(s => s.Nivel).ToList());
+            a.DiasAteCritico, sensores.OrderBy(s => s.Cabo).ThenBy(s => s.Nivel).ToList(),
+            a.StockToneladas, a.ToneladasRisco, a.ValorRiscoKz, a.Problema);
 }

@@ -16,6 +16,17 @@ internal sealed class SiloConfiguracao : IEntityTypeConfiguration<Silo>
         b.Property(s => s.Tipo).HasConversion<string>().HasMaxLength(20);
         b.HasIndex(s => new { s.UnidadeId, s.Codigo }).IsUnique();
         b.Ignore(s => s.TotalSensores);
+        // Semana 5: valores calculados a partir dos lotes (não são colunas).
+        b.Ignore(s => s.StockToneladas);
+        b.Ignore(s => s.CapacidadeLivreToneladas);
+        b.Ignore(s => s.PrecoMedioToneladaKz);
+        b.Ignore(s => s.HumidadeEntradaMedia);
+        b.Ignore(s => s.DataEntradaMaisAntiga);
+
+        b.HasMany(s => s.Lotes)
+            .WithOne()
+            .HasForeignKey(l => l.SiloId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         b.HasOne(s => s.TipoGrao)
             .WithMany()

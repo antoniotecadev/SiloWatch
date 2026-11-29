@@ -117,4 +117,74 @@ public class Silo
 
     public ParametrosAnalise ParametrosEfectivos(ParametrosAnalise parametrosDoTipoGrao) =>
         parametrosDoTipoGrao.ComSobreposicoes(Parametros.Select(p => (p.Chave, p.Valor)));
+
+    // ---------- Semana 5: lotes e stock (RF-12, RF-13, HU-07) ----------
+
+    /// <summary>Os lotes deste silo. Para os métodos abaixo, têm de estar carregados (Include).</summary>
+    public List<Lote> Lotes { get; private set; } = [];
+
+    public decimal StockToneladas => Lotes.Where(l => l.Estado == EstadoLote.Activo).Sum(l => l.ToneladasActuais);
+
+    public decimal CapacidadeLivreToneladas => Math.Max(0, CapacidadeToneladas - StockToneladas);
+
+    /// <summary>HU-07: não se pode registar mais toneladas do que a capacidade livre do silo.</summary>
+    public Lote RegistarEntrada(DateTimeOffset dataEntrada, decimal toneladas, double humidade, double impurezas,
+        string? origem, decimal precoToneladaKz, DateTimeOffset agora)
+    {
+        if (dataEntrada > agora.AddHours(1))
+            throw new DomainException("A data de entrada não pode estar no futuro.");
+        if (toneladas > CapacidadeLivreToneladas)
+            throw new DomainException(
+                $"O silo {Codigo} só tem {CapacidadeLivreToneladas:0.##} t livres (capacidade {CapacidadeToneladas:0.##} t, " +
+                $"stock {StockToneladas:0.##} t). Não é possível registar {toneladas:0.##} t.");
+
+        var lote = new Lote(Id, dataEntrada, toneladas, humidade, impurezas, origem, precoToneladaKz);
+        Lotes.Add(lote);
+        return lote;
+    }
+
+    /// <summary>
+    /// RF-13: tira grão do silo, primeiro dos lotes mais antigos (FIFO). Uma saída igual ao stock é uma saída
+    /// total e esgota todos os lotes. Devolve os movimentos criados (um por lote tocado).
+    /// </summary>
+    public IReadOnlyList<MovimentoLote> RegistarSaida(decimal toneladas, string destino, DateTimeOffset quando)
+    {
+        if (toneladas <= 0)
+            throw new DomainException("As toneladas a retirar têm de ser maiores do que zero.");
+        if (toneladas > StockToneladas)
+            throw new DomainException($"O silo {Codigo} só tem {StockToneladas:0.##} t em stock.");
+        if (string.IsNullOrWhiteSpace(destino))
+            throw new DomainException("Indique o destino da saída (ex.: venda, moagem, transilagem para o S2).");
+        if (destino.Trim().Length > 200)
+            throw new DomainException("O destino não pode ter mais de 200 caracteres.");
+
+        var movimentos = new List<MovimentoLote>();
+        var falta = toneladas;
+        foreach (var lote in Lotes.Where(l => l.Estado == EstadoLote.Activo).OrderBy(l => l.DataEntrada))
+        {
+            if (falta <= 0) break;
+            var antes = lote.Movimentos.Count;
+            falta -= lote.Retirar(falta, destino.Trim(), quando);
+            movimentos.AddRange(lote.Movimentos.Skip(antes));
+        }
+        return movimentos;
+    }
+
+    /// <summary>Preço médio por tonelada do grão em stock, pesado pelas toneladas de cada lote activo.</summary>
+    public decimal PrecoMedioToneladaKz => MediaPesada(l => l.PrecoToneladaKz);
+
+    /// <summary>Humidade média à entrada do grão em stock (%), pesada pelas toneladas (RN-08, critério 3).</summary>
+    public double? HumidadeEntradaMedia =>
+        StockToneladas == 0 ? null : (double)MediaPesada(l => (decimal)l.HumidadeEntrada);
+
+    /// <summary>Data de entrada do lote activo mais antigo (RN-08, critério 4: FIFO).</summary>
+    public DateTimeOffset? DataEntradaMaisAntiga =>
+        Lotes.Where(l => l.Estado == EstadoLote.Activo).Select(l => (DateTimeOffset?)l.DataEntrada).Min();
+
+    private decimal MediaPesada(Func<Lote, decimal> valor)
+    {
+        var activos = Lotes.Where(l => l.Estado == EstadoLote.Activo && l.ToneladasActuais > 0).ToList();
+        var total = activos.Sum(l => l.ToneladasActuais);
+        return total == 0 ? 0 : activos.Sum(l => valor(l) * l.ToneladasActuais) / total;
+    }
 }

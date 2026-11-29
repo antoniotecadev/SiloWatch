@@ -30,6 +30,15 @@ public interface IAppDbContext
     DbSet<Alerta> Alertas { get; }
     DbSet<Notificacao> Notificacoes { get; }
 
+    // Semana 4: que unidades cada utilizador vê (os utilizadores estão no Identity, na Infrastructure)
+    DbSet<UtilizadorUnidade> UtilizadoresUnidades { get; }
+
+    // Semana 5: lotes, meteorologia e arejamento
+    DbSet<Lote> Lotes { get; }
+    DbSet<MovimentoLote> MovimentosLote { get; }
+    DbSet<LeituraExterior> LeiturasExteriores { get; }
+    DbSet<DecisaoArejamento> DecisoesArejamento { get; }
+
     /// <summary>Para transacções explícitas (ex.: mover mapeamentos de um conector para outro).</summary>
     DatabaseFacade Database { get; }
 

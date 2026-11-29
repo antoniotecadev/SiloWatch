@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SiloWatch.Application.Abstracoes;
 using SiloWatch.Application.Notificacoes;
+using SiloWatch.Application.Utilizadores;
+using SiloWatch.Infrastructure.Identidade;
 using SiloWatch.Infrastructure.Notificacoes;
 using SiloWatch.Infrastructure.Persistencia;
 
@@ -26,6 +29,27 @@ public static class DependencyInjection
         services.AddSingleton<ICanalNotificacao, CanalEmail>();
         services.AddSingleton<ICanalNotificacao, CanalSmsSimulado>();
         services.AddSingleton<ICanalNotificacao, CanalWhatsAppSimulado>();
+
+        // Semana 4: utilizadores com o ASP.NET Core Identity (RF-34, RNF-04).
+        // AddIdentityCore: só o essencial (utilizadores, hash, bloqueio), sem páginas nem cookies, porque
+        // a API usa JWT e o ecrã é o Next.js.
+        services.AddIdentityCore<Utilizador>(o =>
+            {
+                o.User.RequireUniqueEmail = true;
+                o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = true;
+                o.Password.RequireUppercase = true;
+                o.Password.RequireLowercase = true;
+                o.Password.RequireNonAlphanumeric = true;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                o.Lockout.AllowedForNewUsers = true;
+            })
+            .AddEntityFrameworkStores<SiloWatchDbContext>()
+            .AddErrorDescriber<DescritorErrosPortugues>();
+        services.AddScoped<GestaoUtilizadores>();
+        services.AddScoped<IGestaoUtilizadores>(sp => sp.GetRequiredService<GestaoUtilizadores>());
+        services.AddScoped<IDirectorioUtilizadores>(sp => sp.GetRequiredService<GestaoUtilizadores>());
         return services;
     }
 }

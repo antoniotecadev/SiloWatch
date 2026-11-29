@@ -104,6 +104,11 @@ nas últimas 96 h e analisa o silo. O gateway recebe a configuração nova e con
 
 ## Passos para testar (para quem vai experimentar o projecto)
 
+> **Desde a semana 4, a API exige login** e há um dashboard em <http://localhost:3000> com botões para
+> estes cenários. O guião actualizado está no [SEMANA-4.md](SEMANA-4.md). Para seguir os passos abaixo no
+> Scalar, faz primeiro `POST /api/auth/login` (`admin@silowatch.local` / `SiloWatch!2026`) e cola o token
+> em **Authentication**. Para reconhecer e resolver alertas, o corpo já não leva `utilizador`: o nome vem do login.
+
 ### Opção A — tudo em contentores (um comando)
 
 ```bash

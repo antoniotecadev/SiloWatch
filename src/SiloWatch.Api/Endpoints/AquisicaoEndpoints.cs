@@ -1,3 +1,4 @@
+using SiloWatch.Api.Autenticacao;
 using SiloWatch.Application.Gateways;
 
 namespace SiloWatch.Api.Endpoints;
@@ -5,13 +6,14 @@ namespace SiloWatch.Api.Endpoints;
 /// <summary>
 /// Gestão da aquisição de dados pelo técnico TECNIMIL (RF-06, RF-11, HU-09, HU-10):
 /// gateways, chaves, conectores e mapeamentos.
-/// Nota: a autenticação de utilizadores chega na semana 4 (RF-34). Até lá, estes endpoints estão abertos.
+/// Só para o Técnico e o Administrador (que vêem todas as unidades).
 /// </summary>
 public static class AquisicaoEndpoints
 {
     public static IEndpointRouteBuilder MapAquisicao(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api").WithTags("Aquisição (gateways e conectores)");
+        var api = app.MapGroup("/api").WithTags("Aquisição (gateways e conectores)")
+            .RequireAuthorization(Politicas.Tecnico);
 
         // ---------- Gateways ----------
 

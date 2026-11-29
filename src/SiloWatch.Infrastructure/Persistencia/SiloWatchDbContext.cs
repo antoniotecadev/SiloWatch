@@ -1,10 +1,18 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using SiloWatch.Application.Abstracoes;
 using SiloWatch.Domain.Entidades;
+using SiloWatch.Infrastructure.Identidade;
 
 namespace SiloWatch.Infrastructure.Persistencia;
 
-public sealed class SiloWatchDbContext(DbContextOptions<SiloWatchDbContext> options) : DbContext(options), IAppDbContext
+/// <summary>
+/// A base de dados central. Desde a semana 4 herda de IdentityDbContext, que acrescenta as tabelas do
+/// ASP.NET Core Identity (AspNetUsers, AspNetRoles, ...). Os Id dos utilizadores são Guid, como no resto.
+/// </summary>
+public sealed class SiloWatchDbContext(DbContextOptions<SiloWatchDbContext> options)
+    : IdentityDbContext<Utilizador, IdentityRole<Guid>, Guid>(options), IAppDbContext
 {
     // Semana 1: cadastros
     public DbSet<Cliente> Clientes => Set<Cliente>();
@@ -26,6 +34,18 @@ public sealed class SiloWatchDbContext(DbContextOptions<SiloWatchDbContext> opti
     public DbSet<Alerta> Alertas => Set<Alerta>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    // Semana 4: utilizadores (o DbSet Users vem do IdentityDbContext)
+    public DbSet<UtilizadorUnidade> UtilizadoresUnidades => Set<UtilizadorUnidade>();
+
+    // Semana 5: lotes, meteorologia e arejamento
+    public DbSet<Lote> Lotes => Set<Lote>();
+    public DbSet<MovimentoLote> MovimentosLote => Set<MovimentoLote>();
+    public DbSet<LeituraExterior> LeiturasExteriores => Set<LeituraExterior>();
+    public DbSet<DecisaoArejamento> DecisoesArejamento => Set<DecisaoArejamento>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder); // tabelas do Identity
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SiloWatchDbContext).Assembly);
+    }
 }

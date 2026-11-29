@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SiloWatch.Application.Abstracoes;
+using SiloWatch.Application.Acesso;
 using SiloWatch.Domain.Comum;
 using SiloWatch.Domain.Entidades;
 
@@ -9,7 +10,7 @@ namespace SiloWatch.Application.Cadastros;
 /// Casos de uso dos cadastros (RF-01 a RF-05). Os métodos devolvem null quando o recurso
 /// pai não existe (a API responde 404) e lançam DomainException quando uma regra falha (400).
 /// </summary>
-public sealed class CadastroService(IAppDbContext db)
+public sealed class CadastroService(IAppDbContext db, ControloAcesso acesso)
 {
     // ---------- Clientes (RF-01) ----------
 
@@ -21,11 +22,21 @@ public sealed class CadastroService(IAppDbContext db)
         return new ClienteResposta(cliente.Id, cliente.Nome, cliente.Nif, cliente.Contacto, 0);
     }
 
-    public async Task<IReadOnlyList<ClienteResposta>> ListarClientesAsync(CancellationToken ct) =>
-        await db.Clientes.AsNoTracking()
+    /// <summary>Só os clientes com pelo menos uma unidade visível para o utilizador (RF-35).</summary>
+    public async Task<IReadOnlyList<ClienteResposta>> ListarClientesAsync(CancellationToken ct)
+    {
+        var consulta = db.Clientes.AsNoTracking();
+        if (await acesso.UnidadesPermitidasAsync(ct) is { } permitidas)
+        {
+            var lista = permitidas.ToList();
+            consulta = consulta.Where(c => c.Unidades.Any(u => lista.Contains(u.Id)));
+        }
+
+        return await consulta
             .OrderBy(c => c.Nome)
             .Select(c => new ClienteResposta(c.Id, c.Nome, c.Nif, c.Contacto, c.Unidades.Count))
             .ToListAsync(ct);
+    }
 
     // ---------- Unidades (RF-01) ----------
 
@@ -46,8 +57,14 @@ public sealed class CadastroService(IAppDbContext db)
         if (!await db.Clientes.AnyAsync(c => c.Id == clienteId, ct))
             return null;
 
-        return await db.Unidades.AsNoTracking()
-            .Where(u => u.ClienteId == clienteId)
+        var consulta = db.Unidades.AsNoTracking().Where(u => u.ClienteId == clienteId);
+        if (await acesso.UnidadesPermitidasAsync(ct) is { } permitidas)
+        {
+            var lista = permitidas.ToList();
+            consulta = consulta.Where(u => lista.Contains(u.Id));
+        }
+
+        return await consulta
             .OrderBy(u => u.Nome)
             .Select(u => new UnidadeResposta(u.Id, u.ClienteId, u.Nome, u.Localidade, u.Latitude, u.Longitude, u.Silos.Count))
             .ToListAsync(ct);

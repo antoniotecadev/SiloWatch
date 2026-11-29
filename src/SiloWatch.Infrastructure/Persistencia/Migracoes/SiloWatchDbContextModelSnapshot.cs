@@ -22,6 +22,137 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
+
+                    b.ToTable("AspNetRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Alerta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -150,6 +281,14 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.Property<int>("IndiceRisco")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("PrecoMedioToneladaKz")
+                        .HasPrecision(14)
+                        .HasColumnType("decimal(14,0)");
+
+                    b.Property<string>("Problema")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<bool>("SemComunicacao")
                         .HasColumnType("bit");
 
@@ -171,6 +310,18 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
 
                     b.Property<int>("SensoresValidos")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("StockToneladas")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("ToneladasRisco")
+                        .HasPrecision(12, 1)
+                        .HasColumnType("decimal(12,1)");
+
+                    b.Property<decimal>("ValorRiscoKz")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
 
                     b.HasKey("SiloId");
 
@@ -258,6 +409,54 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.ToTable("Conectores", (string)null);
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.DecisaoArejamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("EnergiaKWh")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("ExecutadaEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ExecutadaPor")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("Fim")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("Inicio")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nota")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("RegistadaEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RegistadaPor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("SiloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiloId", "RegistadaEm");
+
+                    b.ToTable("DecisoesArejamento", (string)null);
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Gateway", b =>
                 {
                     b.Property<Guid>("Id")
@@ -320,6 +519,89 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.ToTable("Leituras", (string)null);
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.LeituraExterior", b =>
+                {
+                    b.Property<Guid>("UnidadeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DataHora")
+                        .HasPrecision(0)
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.Property<bool>("EPrevisao")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Fonte")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double>("HumidadeRelativa")
+                        .HasColumnType("float");
+
+                    b.Property<DateTimeOffset>("ObtidaEm")
+                        .HasPrecision(0)
+                        .HasColumnType("datetimeoffset(0)");
+
+                    b.Property<double>("PrecipitacaoMm")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("ProbabilidadeChuva")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Temperatura")
+                        .HasColumnType("float");
+
+                    b.HasKey("UnidadeId", "DataHora");
+
+                    b.ToTable("LeiturasExteriores", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Lote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DataEntrada")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<double>("HumidadeEntrada")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Impurezas")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Origem")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("PrecoToneladaKz")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("decimal(14,2)");
+
+                    b.Property<Guid>("SiloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ToneladasActuais")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("ToneladasEntrada")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiloId", "Estado");
+
+                    b.ToTable("Lotes", (string)null);
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.MapeamentoTag", b =>
                 {
                     b.Property<Guid>("SensorId")
@@ -339,6 +621,33 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                         .IsUnique();
 
                     b.ToTable("MapeamentosTag", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.MovimentoLote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DataHora")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Destino")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("LoteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Toneladas")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoteId");
+
+                    b.ToTable("MovimentosLote", (string)null);
                 });
 
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Notificacao", b =>
@@ -535,6 +844,154 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.ToTable("Unidades", (string)null);
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.UtilizadorUnidade", b =>
+                {
+                    b.Property<Guid>("UtilizadorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UnidadeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("UtilizadorId", "UnidadeId");
+
+                    b.HasIndex("UnidadeId");
+
+                    b.ToTable("UtilizadoresUnidades", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Infrastructure.Identidade.Utilizador", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Perfil")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
+
+                    b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
+                {
+                    b.HasOne("SiloWatch.Infrastructure.Identidade.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
+                {
+                    b.HasOne("SiloWatch.Infrastructure.Identidade.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SiloWatch.Infrastructure.Identidade.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.HasOne("SiloWatch.Infrastructure.Identidade.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Alerta", b =>
                 {
                     b.HasOne("SiloWatch.Domain.Entidades.Sensor", null)
@@ -577,6 +1034,15 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.DecisaoArejamento", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Silo", null)
+                        .WithMany()
+                        .HasForeignKey("SiloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Gateway", b =>
                 {
                     b.HasOne("SiloWatch.Domain.Entidades.Unidade", "Unidade")
@@ -597,6 +1063,24 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.LeituraExterior", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Unidade", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Lote", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Silo", null)
+                        .WithMany("Lotes")
+                        .HasForeignKey("SiloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.MapeamentoTag", b =>
                 {
                     b.HasOne("SiloWatch.Domain.Entidades.Conector", null)
@@ -608,6 +1092,15 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.HasOne("SiloWatch.Domain.Entidades.Sensor", null)
                         .WithOne()
                         .HasForeignKey("SiloWatch.Domain.Entidades.MapeamentoTag", "SensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.MovimentoLote", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Lote", null)
+                        .WithMany("Movimentos")
+                        .HasForeignKey("LoteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -723,6 +1216,21 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.Navigation("Cliente");
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.UtilizadorUnidade", b =>
+                {
+                    b.HasOne("SiloWatch.Domain.Entidades.Unidade", null)
+                        .WithMany()
+                        .HasForeignKey("UnidadeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SiloWatch.Infrastructure.Identidade.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UtilizadorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Cabo", b =>
                 {
                     b.Navigation("Sensores");
@@ -743,9 +1251,16 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.Navigation("Conectores");
                 });
 
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.Lote", b =>
+                {
+                    b.Navigation("Movimentos");
+                });
+
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Silo", b =>
                 {
                     b.Navigation("Cabos");
+
+                    b.Navigation("Lotes");
 
                     b.Navigation("Parametros");
                 });

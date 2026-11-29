@@ -1,0 +1,25 @@
+# Frontend Next.js (semana 4). O build gera .next/standalone: só o servidor e as dependências usadas.
+# Etapa 1: dependências (a cache do Docker reaproveita-a enquanto o package-lock.json não mudar)
+FROM node:22-alpine AS dependencias
+WORKDIR /app
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+
+# Etapa 2: compilar
+FROM node:22-alpine AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=dependencias /app/node_modules ./node_modules
+COPY web/ .
+RUN npm run build
+
+# Etapa 3: imagem final, só com o Node e o resultado do build
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]

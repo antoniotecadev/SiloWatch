@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using SiloWatch.Application.Abstracoes;
+using SiloWatch.Application.Acesso;
+using SiloWatch.Application.Eventos;
 using SiloWatch.Domain.Entidades;
 
 namespace SiloWatch.Application.Alertas;
 
-// Pedidos
-public sealed record OperacaoAlertaPedido(string Utilizador);
-
-public sealed record ResolverAlertaPedido(string Utilizador, TipoAccao Accao, string Descricao);
+// Pedidos (quem faz a operação vem do token, nunca do corpo do pedido)
+public sealed record ResolverAlertaPedido(TipoAccao Accao, string Descricao);
 
 /// <summary>Filtro da lista: Abertos (por omissão) = tudo o que não está resolvido.</summary>
 public enum FiltroEstadoAlerta { Abertos, Novo, Reconhecido, EmTratamento, Resolvido, Todos }
@@ -31,9 +31,9 @@ public sealed record AlertaDetalhe(AlertaResposta Alerta, IReadOnlyList<Notifica
 /// <summary>
 /// Consultar alertas e mudar o seu estado (RF-19, RF-20, HU-06).
 /// Convenção do projecto: null = não existe (404); DomainException = regra falhou (400).
-/// Até haver utilizadores (semana 4), quem faz a operação vem no pedido ("utilizador").
+/// A lista só mostra alertas das unidades a que o utilizador tem acesso (RF-35).
 /// </summary>
-public sealed class AlertasService(IAppDbContext db, TimeProvider relogio)
+public sealed class AlertasService(IAppDbContext db, TimeProvider relogio, ControloAcesso acesso, CanalEventos eventos)
 {
     public const int LimiteMaximo = 500;
 
@@ -54,6 +54,11 @@ public sealed class AlertasService(IAppDbContext db, TimeProvider relogio)
         if (unidadeId is not null) consulta = consulta.Where(x => x.UnidadeId == unidadeId);
         if (siloId is not null) consulta = consulta.Where(x => x.Alerta.SiloId == siloId);
         if (categoria is not null) consulta = consulta.Where(x => x.Alerta.Categoria == categoria);
+        if (await acesso.UnidadesPermitidasAsync(ct) is { } permitidas)
+        {
+            var lista = permitidas.ToList();
+            consulta = consulta.Where(x => lista.Contains(x.UnidadeId));
+        }
 
         var linhas = await consulta
             .OrderByDescending(x => x.Alerta.Severidade)
@@ -79,14 +84,14 @@ public sealed class AlertasService(IAppDbContext db, TimeProvider relogio)
         return new AlertaDetalhe(Resposta(linha.Alerta, linha.Silo, linha.Unidade), notificacoes);
     }
 
-    public Task<AlertaResposta?> ReconhecerAsync(Guid alertaId, OperacaoAlertaPedido pedido, CancellationToken ct) =>
-        AlterarAsync(alertaId, a => a.Reconhecer(pedido.Utilizador, relogio.GetUtcNow()), ct);
+    public Task<AlertaResposta?> ReconhecerAsync(Guid alertaId, string utilizador, CancellationToken ct) =>
+        AlterarAsync(alertaId, a => a.Reconhecer(utilizador, relogio.GetUtcNow()), ct);
 
-    public Task<AlertaResposta?> IniciarTratamentoAsync(Guid alertaId, OperacaoAlertaPedido pedido, CancellationToken ct) =>
-        AlterarAsync(alertaId, a => a.IniciarTratamento(pedido.Utilizador, relogio.GetUtcNow()), ct);
+    public Task<AlertaResposta?> IniciarTratamentoAsync(Guid alertaId, string utilizador, CancellationToken ct) =>
+        AlterarAsync(alertaId, a => a.IniciarTratamento(utilizador, relogio.GetUtcNow()), ct);
 
-    public Task<AlertaResposta?> ResolverAsync(Guid alertaId, ResolverAlertaPedido pedido, CancellationToken ct) =>
-        AlterarAsync(alertaId, a => a.Resolver(pedido.Utilizador, pedido.Accao, pedido.Descricao, relogio.GetUtcNow()), ct);
+    public Task<AlertaResposta?> ResolverAsync(Guid alertaId, ResolverAlertaPedido pedido, string utilizador, CancellationToken ct) =>
+        AlterarAsync(alertaId, a => a.Resolver(utilizador, pedido.Accao, pedido.Descricao, relogio.GetUtcNow()), ct);
 
     private async Task<AlertaResposta?> AlterarAsync(Guid alertaId, Action<Alerta> operacao, CancellationToken ct)
     {
@@ -98,6 +103,7 @@ public sealed class AlertasService(IAppDbContext db, TimeProvider relogio)
         await db.SaveChangesAsync(ct);
 
         var linha = await Consulta().FirstAsync(x => x.Alerta.Id == alertaId, ct);
+        eventos.Publicar(new EventoSiloWatch("alerta", linha.UnidadeId, alerta.SiloId, alerta.Id, alerta.Severidade.ToString(), relogio.GetUtcNow()));
         return Resposta(linha.Alerta, linha.Silo, linha.Unidade);
     }
 

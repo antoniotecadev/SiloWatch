@@ -1,3 +1,4 @@
+using SiloWatch.Api.Autenticacao;
 using Microsoft.EntityFrameworkCore;
 using SiloWatch.Application.Abstracoes;
 using SiloWatch.Connectors.Simulador;
@@ -16,7 +17,8 @@ public static class SimuladorEndpoints
 
     public static IEndpointRouteBuilder MapSimulador(this IEndpointRouteBuilder app)
     {
-        var grupo = app.MapGroup("/api/silos/{siloId:guid}/simulacao").WithTags("Simulador");
+        var grupo = app.MapGroup("/api/silos/{siloId:guid}/simulacao").WithTags("Simulador")
+            .RequireAuthorization(Politicas.Tecnico);
 
         // Leitura de todos os sensores do silo neste momento.
         grupo.MapGet("/agora", async (Guid siloId, CenarioDemo? cenario, IAppDbContext db, TimeProvider relogio, CancellationToken ct) =>

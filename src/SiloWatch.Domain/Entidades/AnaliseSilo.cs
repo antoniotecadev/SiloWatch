@@ -29,6 +29,24 @@ public class AnaliseSilo
     public double? DiasAteCritico { get; private set; }
     public string SensoresJson { get; private set; } = "[]";
 
+    // Semana 5: risco em toneladas e kwanzas (RN-07). É uma estimativa.
+    public decimal StockToneladas { get; private set; }
+    public decimal ToneladasRisco { get; private set; }
+    public decimal ValorRiscoKz { get; private set; }
+    public decimal PrecoMedioToneladaKz { get; private set; }
+
+    /// <summary>O problema principal numa frase (ex.: "ponto quente no cabo 2 (S3.C2.N4) a subir 0,8 °C/dia").</summary>
+    public string? Problema { get; private set; }
+
+    public void DefinirRisco(decimal stock, decimal toneladasRisco, decimal valorRiscoKz, decimal precoMedioKz, string? problema)
+    {
+        StockToneladas = stock;
+        ToneladasRisco = toneladasRisco;
+        ValorRiscoKz = valorRiscoKz;
+        PrecoMedioToneladaKz = precoMedioKz;
+        Problema = problema is { Length: > 300 } ? problema[..300] : problema;
+    }
+
     public void Actualizar(ResultadoAnaliseSilo r, string sensoresJson)
     {
         CalculadoEm = r.CalculadoEm;

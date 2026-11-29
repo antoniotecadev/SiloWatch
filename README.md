@@ -7,9 +7,10 @@ e indica que silo escoar primeiro, em toneladas e kwanzas.
 O SiloWatch é uma camada de decisão no **nível 3 da pirâmide ISA-95**. Não substitui sensores, PLCs
 nem o WinCC: lê os dados que eles já produzem e acrescenta análise, recomendação e visão de negócio.
 
-> Estado: **semana 3 de 6** concluída. Os dados fluem da fábrica (simulada ou OPC UA real) até à base
-> de dados central, sem perdas quando a internet falha, e o motor de análise transforma-os em estado de
-> cada sensor, índice de risco de cada silo e alertas por email. O dashboard chega na semana 4.
+> Estado: **semana 5 de 6** concluída. Os dados fluem da fábrica (simulada ou OPC UA real) até à base
+> de dados central sem perdas; o motor de análise transforma-os em estado de cada sensor, índice de risco
+> e alertas por email; o dashboard em Next.js mostra tudo em tempo real; e o SiloWatch recomenda quando
+> arejar (meteorologia real), estima o grão e os kwanzas em risco e sugere que silo escoar primeiro.
 
 ---
 
@@ -46,7 +47,8 @@ A solução tem duas partes, instaladas em sítios diferentes:
  │                                  │  dentro  │            │                        │
  └──────────────────────────────────┘ para fora│            ▼                        │
                                                │  Motor de análise → alertas, email  │
-                                               │  Dashboard Blazor (semana 4)        │
+                                               │  Dashboard Next.js (BFF + SSE)      │
+                                               │  Arejamento · risco Kz · escoamento │
                                                └─────────────────────────────────────┘
 ```
 
@@ -77,6 +79,7 @@ SiloWatch.slnx
 │  ├─ SiloWatch.Contracts       Objectos trocados entre o gateway e a API (JSON).
 │  ├─ SiloWatch.Api             API ASP.NET Core (minimal APIs), OpenAPI + Scalar.
 │  └─ SiloWatch.Gateway         Worker Service que corre na fábrica.
+├─ web/                         Dashboard em Next.js 16 (Tailwind, shadcn/ui), com BFF e tempo real.
 ├─ tests/
 │  ├─ SiloWatch.Domain.Tests    Domínio, motor de análise, alertas, simulador e conectores.
 │  ├─ SiloWatch.Gateway.Tests   Store and forward: buffer, envio, recolha.
@@ -156,6 +159,9 @@ dotnet run --project src/SiloWatch.Api          # http://localhost:5080/scalar
 
 # 3. Gateway, noutro terminal
 dotnet run --project src/SiloWatch.Gateway
+
+# 4. Dashboard, noutro terminal (http://localhost:3000; entrar com gestor@moagem-exemplo.ao / SiloWatch!2026)
+cd web && cp .env.example .env.local && npm install && npm run dev
 ```
 
 Em desenvolvimento, o gateway lê de 60 em 60 segundos e usa a chave de demonstração definida em
@@ -175,7 +181,7 @@ dotnet run --project src/SiloWatch.Gateway -- testar
 ### B) Tudo em contentores (como na VPS)
 
 ```bash
-docker compose up --build     # SQL Server + API (http://localhost:8080/scalar) + gateway + Mailpit (http://localhost:8025)
+docker compose up --build     # SQL Server + API (:8080/scalar) + gateway + Mailpit (:8025) + dashboard (http://localhost:3000)
 ```
 
 O `.env` tem de ter `SILOWATCH_CHAVE_GATEWAY` (ver `.env.example`).
@@ -214,6 +220,11 @@ Qualquer valor pode vir do `appsettings.json` ou de uma variável de ambiente, e
 | `BaseDados:AplicarMigracoesNoArranque` | Aplica as migrações pendentes no arranque |
 | `BaseDados:CarregarDadosDemonstracao` | Cria o cliente, os silos e o gateway de demonstração, se não existirem |
 | `Demo:ChaveGateway` | Chave do "Gateway Benguela" de demonstração (32+ caracteres) |
+| `Meteorologia:Fonte` | `Real` (Open-Meteo, por omissão) ou `Demonstracao` (noites frescas e secas). Pode mudar-se no ecrã |
+| `Meteorologia:IntervaloMinutos` | De quanto em quanto tempo se actualiza a previsão de cada unidade (60) |
+| `Demo:PalavraPasse` | Palavra-passe dos utilizadores de demonstração (um de cada perfil). Sem ela, não são criados |
+| `Jwt:Chave` | Chave secreta dos tokens de sessão (32+ caracteres). Obrigatória: sem ela a API não arranca |
+| `Jwt:ValidadeHoras` | Duração da sessão (8 h) |
 | `Demo:GerarHistoricoInicial` | Gera 96 h de leituras com o simulador para os silos sem histórico completo (o motor precisa de 72 h) |
 | `Analise:Activo` / `Analise:IntervaloMinutos` | Liga o motor; intervalo da ronda de todos os silos (60 min; além disso corre a cada lote) |
 | `Email:Servidor`, `Email:Porta`, `Email:Remetente` | SMTP dos alertas. Vazio = emails só no log. Na demonstração, o Mailpit (`localhost:1025`) |
@@ -260,6 +271,9 @@ Cenários do simulador: `PontoQuente`, `SensorAvariado` (`avaria`: `SemSinal`, `
 A documentação interactiva está em `/scalar` e o documento OpenAPI em `/openapi/v1.json`. Os exemplos
 prontos a usar estão em [src/SiloWatch.Api/SiloWatch.Api.http](src/SiloWatch.Api/SiloWatch.Api.http).
 
+Desde a semana 4, todas as rotas (excepto o login e as do gateway) exigem um token:
+`POST /api/auth/login` → `Authorization: Bearer <token>`. No Scalar, cola o token em **Authentication**.
+
 | Grupo | Rotas principais |
 | --- | --- |
 | Cadastros | `GET/POST /api/clientes`, `/api/clientes/{id}/unidades`, `/api/unidades/{id}/silos`, `GET /api/silos/{id}`, `/api/tipos-grao`, `/api/silos/{id}/parametros/{chave}` |
@@ -269,7 +283,12 @@ prontos a usar estão em [src/SiloWatch.Api/SiloWatch.Api.http](src/SiloWatch.Ap
 | Gateway (com `X-Api-Key`) | `GET /api/gateway/configuracao`, `POST /api/gateway/leituras` |
 | Análise | `GET /api/unidades/{id}/analise`, `GET/POST /api/silos/{id}/analise` |
 | Alertas | `GET /api/alertas?estado&unidadeId&siloId&categoria`, `GET /api/alertas/{id}`, `POST /api/alertas/{id}/reconhecer`, `/tratamento`, `/resolver` |
-| Demonstração | `POST /api/demo/silos/{id}/cenario` (ponto quente, avaria, migração, já com dias de histórico), `DELETE /api/demo/silos/{id}/cenario` |
+| Autenticação | `POST /api/auth/login`, `GET /api/auth/eu` |
+| Utilizadores (Administrador) | `GET/POST /api/utilizadores`, `PUT /api/utilizadores/{id}`, `POST /api/utilizadores/{id}/palavra-passe` |
+| Dashboard | `GET /api/painel`, `GET /api/silos/{id}/mapa`, `GET /api/sensores/{id}/grafico?horas`, `GET /api/eventos` (SSE) |
+| Lotes e stock | `GET/POST /api/silos/{id}/lotes`, `POST /api/silos/{id}/saidas` |
+| Arejamento e escoamento | `GET /api/unidades/{id}/meteorologia`, `GET /api/unidades/{id}/arejamento`, `GET /api/silos/{id}/arejamento`, `POST /api/silos/{id}/arejamento/decisoes`, `POST .../decisoes/{id}/executada`, `GET /api/escoamento?unidadeId` |
+| Demonstração | `PUT /api/demo/meteorologia` (Real ou Demonstracao), `POST /api/demo/silos/{id}/cenario` (ponto quente, avaria, migração, já com dias de histórico), `DELETE /api/demo/silos/{id}/cenario` |
 
 Erros: uma regra de negócio violada responde **400** com a explicação em português (formato
 ProblemDetails); um recurso inexistente responde **404**; uma chave de gateway inválida responde
@@ -285,11 +304,12 @@ dotnet test        # precisa do Docker a correr (os testes da API usam um SQL Se
 
 | Projecto | O que prova |
 | --- | --- |
-| `SiloWatch.Domain.Tests` (110) | Regras das entidades, parâmetros, chaves de gateway, simulador e cenários, configuração dos conectores; **motor de análise** (regressão, RN-01 a RN-05, com o simulador verdadeiro: sem falsos alarmes e ponto quente apanhado antes do limite); **alertas** (ciclo de vida, sem repetição, resolução automática) |
+| `SiloWatch.Domain.Tests` (138) | Regras das entidades, parâmetros, chaves de gateway, simulador e cenários, configuração dos conectores; **motor de análise** (regressão, RN-01 a RN-05, com o simulador verdadeiro: sem falsos alarmes e ponto quente apanhado antes do limite); **alertas** (ciclo de vida, sem repetição, resolução automática); **lotes e stock** (capacidade livre, FIFO), **RN-06 arejamento**, **RN-07 risco**, **RN-08 escoamento** |
 | `SiloWatch.Gateway.Tests` (9) | Sem internet nada se apaga; com internet o buffer esvazia por ordem; ligação que cai a meio; resposta perdida reenviada sem duplicar; arranque sem internet com a configuração guardada |
-| `SiloWatch.Api.Tests` (21) | 401 sem chave ou com chave errada; reenvio não duplica; sensor de outra unidade rejeitado; chave regenerada revoga a antiga; gateway desactivado recusado; painel mostra online e pendentes; CSV com endereços OPC UA; erros em português; **ponto quente → alerta → notificação → Crítico sem duplicar; ciclo de vida pela API; lote recebido dispara a análise** |
+| `SiloWatch.Api.Tests` (39) | 401 sem chave ou com chave errada; reenvio não duplica; sensor de outra unidade rejeitado; chave regenerada revoga a antiga; gateway desactivado recusado; painel mostra online e pendentes; CSV com endereços OPC UA; erros em português; **ponto quente → alerta → notificação → Crítico sem duplicar; ciclo de vida pela API; lote recebido dispara a análise**; **401 sem token, 403 por perfil e por unidade, listas filtradas por unidade, gestão de utilizadores, mapa de calor, gráfico com previsão, evento em tempo real**; **entrada acima da capacidade recusada, saída actualiza o stock, kwanzas em risco e ordem de escoamento com um ponto quente, janela de arejamento com energia e decisão registada** |
 
-O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre todos os testes em cada `push`.
+O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre todos os testes em cada `push`,
+e compila e verifica (lint) o frontend.
 
 ---
 
@@ -305,8 +325,13 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre to
   do servidor (`aceitarCertificadosNaoConfiaveis: false`) e um utilizador OPC UA só com permissões de
   leitura.
 - **Base de dados.** A porta 1433 só fica acessível em `127.0.0.1`. Nunca a abra para a internet.
-- **Ainda em falta:** a autenticação de utilizadores (ASP.NET Core Identity) chega na semana 4. Até lá,
-  os endpoints de gestão estão abertos e o SiloWatch só deve correr em ambiente de desenvolvimento.
+- **Utilizadores (RF-34, RNF-04).** ASP.NET Core Identity: palavras-passe com hash PBKDF2, mínimo 8
+  caracteres com maiúscula, minúscula, número e símbolo; 5 tentativas erradas bloqueiam a conta 15 min.
+- **Autorização em todas as rotas (RNF-05, RF-35).** Cada rota exige um perfil, e cada Id na rota é
+  verificado contra as unidades do utilizador (403 se não tiver acesso, mesmo escrevendo o endereço à mão).
+- **Sessão no browser.** O token fica num cookie httpOnly gerido pelo Next.js (BFF): o JavaScript da página
+  não o consegue ler. Em produção, sirva o dashboard por HTTPS e defina `COOKIE_SEGURO=true`.
+- **Ainda em falta:** auditoria das alterações (RF-36) e renovação da sessão sem novo login.
 
 ---
 
@@ -317,8 +342,8 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre to
 | 1. Fundações | RF-01 a RF-05, RF-07, RNF-01, RNF-17 | [SEMANA-1.md](SEMANA-1.md) |
 | 2. Dados a fluir | RF-06, RF-08, RF-09, RF-11, RNF-02, RNF-05, RNF-06, RNF-07, HU-09, HU-10 | [SEMANA-2.md](SEMANA-2.md) |
 | 3. Motor de análise | RF-14 a RF-21 (RF-20 incluído), RN-01 a RN-05, RN-09, RN-10, HU-02, HU-11 | [SEMANA-3.md](SEMANA-3.md) |
-| 4. Ver | RF-28 a RF-30, RF-34, RF-35 | — |
-| 5. Decidir | RF-12, RF-13, RF-23, RF-24, RF-26, RF-27 | — |
+| 4. Ver | RF-28 a RF-30, RF-34, RF-35, RNF-04, RNF-05, RNF-09, RNF-11 a RNF-13, HU-01, HU-03, HU-06, HU-12 | [SEMANA-4.md](SEMANA-4.md) |
+| 5. Decidir | RF-12, RF-13, RF-23 a RF-27 (RF-25 incluído), RN-06 a RN-08, HU-04, HU-05, HU-07 | [SEMANA-5.md](SEMANA-5.md) |
 | 6. Apresentar | Should, README final, vídeo | — |
 
 ---
@@ -336,6 +361,9 @@ O GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) corre to
 | [0007](docs/adr/0007-opc-ua-biblioteca-1-5.md) | OPC UA com a biblioteca oficial, linha 1.5 |
 | [0008](docs/adr/0008-motor-de-analise-dentro-da-api.md) | Motor de análise: regras no domínio, execução dentro da API |
 | [0009](docs/adr/0009-notificacoes-por-canais.md) | Notificações por canais trocáveis; email com SmtpClient e Mailpit |
+| [0010](docs/adr/0010-frontend-nextjs-bff-e-sse.md) | Frontend em Next.js com BFF (cookie httpOnly) e tempo real por SSE |
+| [0011](docs/adr/0011-identity-jwt-e-acesso-por-unidade.md) | ASP.NET Core Identity, JWT e acesso por unidade verificado na API |
+| [0012](docs/adr/0012-meteorologia-open-meteo-com-cache-e-demonstracao.md) | Meteorologia do Open-Meteo, com cache e previsão de demonstração |
 
 ---
 

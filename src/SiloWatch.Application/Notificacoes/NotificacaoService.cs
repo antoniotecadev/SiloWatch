@@ -8,10 +8,12 @@ using SiloWatch.Domain.Entidades;
 namespace SiloWatch.Application.Notificacoes;
 
 /// <summary>Silo e unidade do alerta, para a mensagem se perceber sem abrir o sistema.</summary>
-public sealed record ContextoAlerta(string Silo, string Unidade);
+public sealed record ContextoAlerta(Guid UnidadeId, string Silo, string Unidade, decimal ToneladasRisco = 0, decimal ValorRiscoKz = 0);
 
 /// <summary>
 /// Decide quem recebe cada alerta e por que canal (RF-21), envia e regista cada envio (tabela Notificacoes).
+/// Os destinatários são os utilizadores com o perfil certo e acesso à unidade do silo (RF-35), mais os
+/// destinatários extra da configuração (Notificacoes:Destinatarios).
 ///
 /// Regras:
 ///   Operacional, Atenção → Gestor e Operador, por email.
@@ -22,6 +24,7 @@ public sealed record ContextoAlerta(string Silo, string Unidade);
 public sealed class NotificacaoService(
     IAppDbContext db,
     IEnumerable<ICanalNotificacao> canais,
+    IDirectorioUtilizadores directorio,
     IOptions<OpcoesNotificacoes> opcoes,
     TimeProvider relogio,
     ILogger<NotificacaoService> log)
@@ -35,7 +38,7 @@ public sealed class NotificacaoService(
         var curto = MensagemCurta(alerta, contexto, escalou);
 
         var envios = 0;
-        foreach (var (pessoa, canal) in Destinos(alerta))
+        foreach (var (pessoa, canal) in await DestinosAsync(alerta, contexto.UnidadeId, ct))
         {
             var destino = canal.UsaTelefone ? pessoa.Telefone : pessoa.Email;
             if (string.IsNullOrWhiteSpace(destino))
@@ -64,16 +67,23 @@ public sealed class NotificacaoService(
         alerta.MarcarNotificado();
     }
 
-    private IEnumerable<(Destinatario Pessoa, ICanalNotificacao Canal)> Destinos(Alerta alerta)
+    private async Task<List<(Destinatario Pessoa, ICanalNotificacao Canal)>> DestinosAsync(Alerta alerta, Guid unidadeId, CancellationToken ct)
     {
         var perfis = alerta.Categoria == CategoriaAlerta.Tecnico
-            ? new[] { PerfilDestinatario.Tecnico }
-            : new[] { PerfilDestinatario.Gestor, PerfilDestinatario.Operador };
+            ? new[] { PerfilUtilizador.Tecnico }
+            : new[] { PerfilUtilizador.Gestor, PerfilUtilizador.Operador };
         var usarTelefone = alerta.Categoria == CategoriaAlerta.Operacional && alerta.Severidade == SeveridadeAlerta.Critico;
 
-        foreach (var pessoa in opcoes.Value.Destinatarios.Where(d => perfis.Contains(d.Perfil)))
-            foreach (var canal in canais.Where(c => !c.UsaTelefone || usarTelefone))
-                yield return (pessoa, canal);
+        // Utilizadores + extras da configuração, sem repetir o mesmo email.
+        var pessoas = (await directorio.DestinatariosAsync(unidadeId, perfis, ct))
+            .Concat(opcoes.Value.Destinatarios.Where(d => perfis.Contains(d.Perfil)))
+            .DistinctBy(d => (d.Email ?? d.Telefone ?? d.Nome).ToLowerInvariant())
+            .ToList();
+
+        return (from pessoa in pessoas
+                from canal in canais
+                where !canal.UsaTelefone || usarTelefone
+                select (pessoa, canal)).ToList();
     }
 
     // ---------- Textos (RF-18: explicação em linguagem simples) ----------
@@ -116,6 +126,8 @@ public sealed class NotificacaoService(
         if (a.DiasAteCritico is { } d) texto.AppendLine($"Dias até ao crítico:    {Formato.Numero(d)}");
         if (a.MediaVizinhos is { } m) texto.AppendLine($"Média dos vizinhos:     {Formato.Graus(m)}");
         texto.AppendLine($"Detectado em:           {Formato.DataHoraLuanda(a.CriadoEm)} (hora de Luanda)");
+        if (c.ToneladasRisco > 0)
+            texto.AppendLine($"Grão em risco (estimativa): {Formato.Numero((double)c.ToneladasRisco, 0)} t, cerca de {Formato.Kwanzas(c.ValorRiscoKz)}");
         texto.AppendLine();
         texto.AppendLine("O que fazer:");
         texto.AppendLine(Recomendacao(a.Regra));
@@ -123,7 +135,7 @@ public sealed class NotificacaoService(
         if (!string.IsNullOrWhiteSpace(opcoes.Value.UrlBase))
         {
             texto.AppendLine();
-            texto.AppendLine($"Detalhe do alerta: {opcoes.Value.UrlBase!.TrimEnd('/')}/api/alertas/{a.Id}");
+            texto.AppendLine($"Ver o alerta no SiloWatch: {opcoes.Value.UrlBase!.TrimEnd('/')}/alertas/{a.Id}");
         }
 
         texto.AppendLine();

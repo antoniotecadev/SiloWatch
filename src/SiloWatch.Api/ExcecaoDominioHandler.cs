@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using SiloWatch.Application.Acesso;
 using SiloWatch.Application.Comum;
 using SiloWatch.Domain.Comum;
 
@@ -10,6 +11,7 @@ namespace SiloWatch.Api;
 /// (em NestJS seria um ExceptionFilter global):
 ///   DomainException    → 400 Pedido inválido
 ///   ConflitoException  → 409 Conflito (o cliente pode tentar de novo)
+///   AcessoNegadoException → 403 Sem acesso (unidade de outra pessoa, HU-12)
 /// Qualquer outra excepção continua a ser um 500.
 /// </summary>
 public sealed class ExcecaoDominioHandler(IProblemDetailsService problemDetails) : IExceptionHandler
@@ -20,6 +22,7 @@ public sealed class ExcecaoDominioHandler(IProblemDetailsService problemDetails)
         {
             DomainException => (StatusCodes.Status400BadRequest, "Pedido inválido"),
             ConflitoException => (StatusCodes.Status409Conflict, "Conflito"),
+            AcessoNegadoException => (StatusCodes.Status403Forbidden, "Sem acesso"),
             _ => (0, string.Empty)
         };
         if (estado == 0)

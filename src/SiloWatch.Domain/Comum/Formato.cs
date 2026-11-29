@@ -22,6 +22,34 @@ public static class Formato
     public static string DataHoraLuanda(DateTimeOffset instante) =>
         instante.ToOffset(FusoLuanda).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>Ex.: "02h00" na hora de Luanda.</summary>
+    public static string HoraLuanda(DateTimeOffset instante) =>
+        instante.ToOffset(FusoLuanda).ToString("HH'h'mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Ex.: "05/10/2026" na hora de Luanda.</summary>
+    public static string DataLuanda(DateTimeOffset instante) =>
+        instante.ToOffset(FusoLuanda).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>"hoje", "amanhã", "depois de amanhã" ou a data, contando os dias em Luanda.</summary>
+    public static string DiaRelativo(DateTimeOffset instante, DateTimeOffset agora)
+    {
+        var dias = (instante.ToOffset(FusoLuanda).Date - agora.ToOffset(FusoLuanda).Date).Days;
+        return dias switch
+        {
+            0 => "hoje",
+            1 => "amanhã",
+            2 => "depois de amanhã",
+            _ => $"a {DataLuanda(instante)}"
+        };
+    }
+
+    /// <summary>Ex.: Kwanzas(33600000) → "33 600 000 Kz" (separador de milhares angolano: espaço).</summary>
+    public static string Kwanzas(decimal valor)
+    {
+        var digitos = Math.Round(valor, 0).ToString("#,0", CultureInfo.InvariantCulture).Replace(',', ' ');
+        return $"{digitos} Kz";
+    }
+
     /// <summary>Ex.: Duracao(95 min) → "1 h 35 min".</summary>
     public static string Duracao(TimeSpan duracao)
     {
