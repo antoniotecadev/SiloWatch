@@ -203,6 +203,10 @@ export interface Alerta {
   accao: TipoAccao | null;
   accaoDescricao: string | null;
   condicaoNormalDesde: string | null;
+  /** Semana 6 (RN-11): desde quando é Crítico e até onde já foi escalado. */
+  criticoDesde: string | null;
+  nivelEscalonamento: "Nenhum" | "Gestor" | "Director";
+  escaladoEm: string | null;
 }
 
 export interface Notificacao {
@@ -338,4 +342,20 @@ export interface PosicaoEscoamento {
   valorRiscoKz: number;
   criterio: "Risco" | "DiasAteCritico" | "Humidade" | "DataEntrada";
   justificacao: string;
+}
+
+// ---------- Semana 6: auditoria (RF-36) ----------
+
+export interface RegistoAuditoria {
+  id: string;
+  dataHora: string;
+  utilizador: string;
+  perfil: string | null;
+  entidade: string;
+  alvo: string;
+  accao: "Criado" | "Alterado" | "Removido";
+  campo: string | null;
+  valorAnterior: string | null;
+  valorNovo: string | null;
+  siloId: string | null;
 }

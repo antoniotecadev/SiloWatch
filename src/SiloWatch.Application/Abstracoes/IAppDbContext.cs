@@ -39,6 +39,9 @@ public interface IAppDbContext
     DbSet<LeituraExterior> LeiturasExteriores { get; }
     DbSet<DecisaoArejamento> DecisoesArejamento { get; }
 
+    // Semana 6: auditoria (RF-36). As linhas são escritas automaticamente na Infrastructure.
+    DbSet<RegistoAuditoria> RegistosAuditoria { get; }
+
     /// <summary>Para transacções explícitas (ex.: mover mapeamentos de um conector para outro).</summary>
     DatabaseFacade Database { get; }
 

@@ -180,8 +180,14 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateTimeOffset?>("CriticoDesde")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<double?>("DiasAteCritico")
                         .HasColumnType("float");
+
+                    b.Property<DateTimeOffset?>("EscaladoEm")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -195,6 +201,13 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("NivelEscalonamento")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Nenhum");
 
                     b.Property<DateTimeOffset?>("ReconhecidoEm")
                         .HasColumnType("datetimeoffset");
@@ -707,6 +720,70 @@ namespace SiloWatch.Infrastructure.Persistencia.Migracoes
                     b.HasKey("SiloId", "Chave");
 
                     b.ToTable("ParametrosSilo", (string)null);
+                });
+
+            modelBuilder.Entity("SiloWatch.Domain.Entidades.RegistoAuditoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Accao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Alvo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Campo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("DataHora")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Entidade")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EntidadeId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Perfil")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("SiloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Utilizador")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UtilizadorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ValorAnterior")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ValorNovo")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DataHora");
+
+                    b.HasIndex("SiloId", "DataHora");
+
+                    b.ToTable("RegistosAuditoria", (string)null);
                 });
 
             modelBuilder.Entity("SiloWatch.Domain.Entidades.Sensor", b =>

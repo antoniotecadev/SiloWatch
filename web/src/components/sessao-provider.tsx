@@ -23,6 +23,7 @@ export const pode = {
   gerirUtilizadores: (p: Perfil) => p === "Administrador",
   registarLotes: (p: Perfil) => ["Gestor", "Tecnico", "Administrador"].includes(p),
   decidirArejamento: (p: Perfil) => ["Operador", "Gestor", "Tecnico", "Administrador"].includes(p),
+  verAuditoria: (p: Perfil) => ["Tecnico", "Administrador"].includes(p),
 };
 
 export const NOMES_PERFIL: Record<Perfil, string> = {

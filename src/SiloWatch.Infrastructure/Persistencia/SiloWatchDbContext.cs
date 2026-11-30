@@ -43,6 +43,9 @@ public sealed class SiloWatchDbContext(DbContextOptions<SiloWatchDbContext> opti
     public DbSet<LeituraExterior> LeiturasExteriores => Set<LeituraExterior>();
     public DbSet<DecisaoArejamento> DecisoesArejamento => Set<DecisaoArejamento>();
 
+    // Semana 6: auditoria (RF-36), preenchida pelo AuditoriaInterceptor
+    public DbSet<RegistoAuditoria> RegistosAuditoria => Set<RegistoAuditoria>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder); // tabelas do Identity

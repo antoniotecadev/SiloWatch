@@ -70,7 +70,22 @@ export function DetalheAlerta({ id }: { id: string }) {
         <SeveridadeBadge severidade={a.severidade} tecnico={a.categoria === "Tecnico"} />
         <h1 className="text-2xl font-semibold first-letter:uppercase">{a.titulo}</h1>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{NOMES_ESTADO_ALERTA[a.estado]}</span>
+        {a.nivelEscalonamento !== "Nenhum" && (
+          <span className="rounded-full border border-critico/50 px-2 py-0.5 text-xs font-medium text-critico">
+            Escalado ao {a.nivelEscalonamento}
+          </span>
+        )}
       </div>
+
+      {a.severidade === "Critico" && a.estado === "Novo" && a.categoria === "Operacional" && (
+        <Alert variant="destructive">
+          <AlertTitle>Alerta crítico por reconhecer</AlertTitle>
+          <AlertDescription>
+            Se ninguém o reconhecer, é enviado ao Gestor ao fim de 2 h e ao Director ao fim de 6 h (RN-11).
+            {a.criticoDesde && ` Crítico desde ${dataHora(a.criticoDesde)}.`}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
@@ -148,6 +163,14 @@ export function DetalheAlerta({ id }: { id: string }) {
             <CardContent>
               <ol className="space-y-3 border-l pl-4 text-sm">
                 <Passo titulo="Criado pelo SiloWatch" quando={a.criadoEm} />
+                {a.criticoDesde && a.criticoDesde !== a.criadoEm && <Passo titulo="Passou a Crítico" quando={a.criticoDesde} />}
+                {a.escaladoEm && a.nivelEscalonamento !== "Nenhum" && (
+                  <Passo
+                    titulo={`Escalado ao ${a.nivelEscalonamento} (ninguém o reconheceu a tempo)`}
+                    quando={a.escaladoEm}
+                    detalhe={a.nivelEscalonamento === "Director" ? "Antes, ao fim de 2 h, tinha sido escalado ao Gestor." : undefined}
+                  />
+                )}
                 {a.reconhecidoEm && <Passo titulo={`Reconhecido por ${a.reconhecidoPor}`} quando={a.reconhecidoEm} />}
                 {a.tratamentoEm && <Passo titulo={`Em tratamento por ${a.tratamentoPor}`} quando={a.tratamentoEm} />}
                 {a.resolvidoEm && (

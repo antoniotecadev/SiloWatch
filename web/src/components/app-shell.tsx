@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bell, LayoutDashboard, LogOut, Menu, Scale, Users, Wheat } from "lucide-react";
+import { Bell, History, LayoutDashboard, LogOut, Menu, Scale, Users, Wheat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -19,6 +19,7 @@ function useLigacoes() {
     { href: "/", texto: "Painel", icone: LayoutDashboard },
     { href: "/decidir", texto: "Decidir", icone: Scale },
     { href: "/alertas", texto: "Alertas", icone: Bell },
+    ...(pode.verAuditoria(utilizador.perfil) ? [{ href: "/auditoria", texto: "Auditoria", icone: History }] : []),
     ...(pode.gerirUtilizadores(utilizador.perfil) ? [{ href: "/utilizadores", texto: "Utilizadores", icone: Users }] : []),
   ];
 }

@@ -71,3 +71,8 @@ public enum EstadoLote { Activo, Esgotado }
 
 /// <summary>O que se decidiu sobre uma janela de arejamento recomendada (RF-25).</summary>
 public enum EstadoDecisaoArejamento { Aceite, Rejeitada, Executada }
+
+// ---------- Semana 6: escalonamento (RN-11, RF-22) ----------
+
+/// <summary>Até onde um alerta crítico não reconhecido já foi escalado. A ordem importa (Director &gt; Gestor).</summary>
+public enum NivelEscalonamento { Nenhum, Gestor, Director }

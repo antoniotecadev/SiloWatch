@@ -13,7 +13,8 @@ public sealed class DecisaoApiTests(ApiFabrica api)
     public sealed record LoteItem(decimal ToneladasEntrada, decimal ToneladasActuais, string Estado);
     public sealed record StockItem(decimal CapacidadeToneladas, decimal StockToneladas, decimal CapacidadeLivreToneladas,
         decimal PrecoMedioToneladaKz, List<LoteItem> Lotes);
-    public sealed record AnaliseRiscoItem(string Estado, decimal StockToneladas, decimal ToneladasRisco, decimal ValorRiscoKz, string? Problema);
+    public sealed record AnaliseRiscoItem(string Estado, decimal StockToneladas, decimal ToneladasRisco, decimal ValorRiscoKz, string? Problema,
+        int SensoresValidos, int SensoresAtencao, int SensoresCriticos);
     public sealed record EscoamentoItem(int Posicao, string Codigo, decimal StockToneladas, string Criterio, string Justificacao, decimal ValorRiscoKz);
     public sealed record JanelaItem(DateTimeOffset Inicio, DateTimeOffset Fim, int Horas, double EnergiaKWh);
     public sealed record ArejamentoSiloItem(string Codigo, int IndiceRisco, double? TemperaturaGrao, JanelaItem? Recomendada, string Explicacao);
@@ -77,17 +78,22 @@ public sealed class DecisaoApiTests(ApiFabrica api)
 
         try
         {
-            // S2: 600 t a 275 000 Kz/t. Um sensor com problema em 48 válidos → 12,5 t → 3 437 500 Kz.
+            // S2: 600 t a 275 000 Kz/t. RN-07: toneladas = 600 × sensores com problema ÷ 48 válidos.
+            // (1 sensor → 12,5 t → 3 437 500 Kz; um vizinho também em atenção → 25 t.)
             var analise = await admin.GetFromJsonAsync<AnaliseRiscoItem>($"/api/silos/{s2}/analise", Json);
-            Assert.Equal(600, analise!.StockToneladas);
-            Assert.Equal(12.5m, analise.ToneladasRisco);
-            Assert.Equal(3_437_500m, analise.ValorRiscoKz);
+            var comProblema = analise!.SensoresAtencao + analise.SensoresCriticos;
+            Assert.InRange(comProblema, 1, 5);
+            var toneladas = Math.Round(600m * comProblema / analise.SensoresValidos, 1);
+            var valor = Math.Round(toneladas * 275_000m, 0);
+            Assert.Equal(600, analise.StockToneladas);
+            Assert.Equal(toneladas, analise.ToneladasRisco);
+            Assert.Equal(valor, analise.ValorRiscoKz);
             Assert.StartsWith("ponto quente no cabo 2 (S2.C2.N4) a subir", analise.Problema);
 
             // HU-01: o total da unidade é a soma dos silos.
             var painel = await api.Cliente(ApiFabrica.Gestor).GetFromJsonAsync<PainelItem>("/api/painel", Json);
-            Assert.Equal(3_437_500m, painel!.Unidades.Single(u => u.Nome == "Moagem de Benguela").ValorRiscoKz);
-            Assert.True(painel.ValorRiscoKz >= 3_437_500m);
+            Assert.Equal(valor, painel!.Unidades.Single(u => u.Nome == "Moagem de Benguela").ValorRiscoKz);
+            Assert.True(painel.ValorRiscoKz >= valor);
 
             // HU-05: o S2 sai primeiro, com a justificação em português.
             var ordem = await api.Cliente(ApiFabrica.Director).GetFromJsonAsync<List<EscoamentoItem>>($"/api/escoamento?unidadeId={benguela}", Json);
@@ -95,7 +101,7 @@ public sealed class DecisaoApiTests(ApiFabrica api)
             Assert.Equal("Risco", ordem[0].Criterio);
             Assert.StartsWith("Silo S2 primeiro: ponto quente no cabo 2 (S2.C2.N4) a subir", ordem[0].Justificacao);
             Assert.Contains("crítico previsto em", ordem[0].Justificacao);
-            Assert.Contains("3 437 500 Kz", ordem[0].Justificacao);
+            Assert.Contains(SiloWatch.Domain.Comum.Formato.Kwanzas(valor), ordem[0].Justificacao);
             Assert.Equal(4, ordem.Count);
             Assert.All(ordem.Skip(1), o => Assert.False(string.IsNullOrWhiteSpace(o.Justificacao)));
         }

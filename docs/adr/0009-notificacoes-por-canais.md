@@ -29,5 +29,5 @@ real nem de internet.
 
 - Sem `Email:Servidor` configurado, os emails são escritos no log e registados como "Simulada".
 - Uma falha de envio fica registada como "Falhou" e não interrompe a análise.
-- O escalonamento (RN-11, Should) ainda não existe: o Director está na configuração, mas só será
-  avisado quando o escalonamento for implementado.
+- O escalonamento (RN-11) foi acrescentado na semana 6: um alerta Crítico não reconhecido vai ao Gestor
+  ao fim de 2 h e ao Director ao fim de 6 h (`EscalonamentoWorker`, `NotificacaoService.EscalarAsync`).

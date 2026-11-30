@@ -60,7 +60,10 @@ public sealed class PainelTests(ApiFabrica api)
             var quente = sensores.Single(s => s.Endereco == "S2.C2.N4");
             Assert.Equal("Atencao", quente.Estado);
             Assert.NotNull(quente.Motivo);
-            Assert.Equal(47, sensores.Count(s => s.Estado == "Normal"));
+            // Os vizinhos também aquecem (no simulador, a metade da velocidade): conforme a hora do dia, um deles
+            // pode passar o limite de atenção. Fora do ponto quente e dos seus vizinhos, tudo normal.
+            var vizinhos = new[] { "S2.C2.N4", "S2.C2.N3", "S2.C2.N5", "S2.C1.N4", "S2.C3.N4" };
+            Assert.All(sensores.Where(s => s.Estado != "Normal"), s => Assert.Contains(s.Endereco, vizinhos));
 
             // Gráfico: 72 h de médias horárias, limites e previsão até ao crítico.
             var grafico = await admin.GetFromJsonAsync<GraficoItem>($"/api/sensores/{quente.Id}/grafico", Json);

@@ -43,6 +43,8 @@ internal sealed class AlertaConfiguracao : IEntityTypeConfiguration<Alerta>
         b.Property(a => a.SeveridadeNotificada).HasConversion<string>().HasMaxLength(20);
         b.Property(a => a.Estado).HasConversion<string>().HasMaxLength(20);
         b.Property(a => a.Accao).HasConversion<string>().HasMaxLength(20);
+        // Semana 6 (RN-11). Valor por omissão "Nenhum": os alertas que já existiam ficam legíveis.
+        b.Property(a => a.NivelEscalonamento).HasConversion<string>().HasMaxLength(20).HasDefaultValue(NivelEscalonamento.Nenhum);
         b.Property(a => a.Mensagem).HasMaxLength(1000).IsRequired();
         b.Property(a => a.ReconhecidoPor).HasMaxLength(100);
         b.Property(a => a.TratamentoPor).HasMaxLength(100);

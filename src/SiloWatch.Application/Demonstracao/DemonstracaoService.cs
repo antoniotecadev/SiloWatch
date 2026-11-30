@@ -50,6 +50,9 @@ public sealed class DemonstracaoService(
 {
     public static readonly TimeSpan IntervaloHistorico = TimeSpan.FromMinutes(10);
 
+    /// <summary>Nome com que a reposição da demonstração resolve os alertas (o relatório agrupa-os por isto).</summary>
+    public const string NomeUtilizador = "Demonstração";
+
     /// <summary>Horas de histórico que se regeneram: as que o motor usa (72 h) mais um dia para os gráficos.</summary>
     public const double HorasHistorico = 96;
 
@@ -145,7 +148,7 @@ public sealed class DemonstracaoService(
     {
         var abertos = await db.Alertas.Where(a => a.SiloId == siloId && a.Estado != EstadoAlerta.Resolvido).ToListAsync(ct);
         foreach (var alerta in abertos)
-            alerta.Resolver("Demonstração", TipoAccao.Outra, "Cenário de demonstração reposto (silo saudável).", agora);
+            alerta.Resolver(NomeUtilizador, TipoAccao.Outra, "Cenário de demonstração reposto (silo saudável).", agora);
         return abertos.Count;
     }
 

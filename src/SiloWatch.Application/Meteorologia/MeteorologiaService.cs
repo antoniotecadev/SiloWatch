@@ -89,10 +89,21 @@ public sealed class MeteorologiaService(
             fonte = $"{reserva.Nome} (reserva: {fornecedor.Nome} indisponível)";
         }
 
+        if (horas.Count == 0)
+            return false;
+
+        // As horas já guardadas no MESMO intervalo que o fornecedor devolveu (o Open-Meteo começa à meia-noite
+        // UTC, por isso pode trazer horas com mais de 24 h): essas actualizam-se, as outras acrescentam-se.
+        var normalizadas = horas
+            .Select(h => h with { Hora = new DateTimeOffset(h.Hora.UtcTicks - h.Hora.UtcTicks % TimeSpan.TicksPerHour, TimeSpan.Zero) })
+            .DistinctBy(h => h.Hora)
+            .ToList();
+        var primeira = normalizadas.Min(h => h.Hora);
+        var ultima = normalizadas.Max(h => h.Hora);
         var existentes = await db.LeiturasExteriores
-            .Where(l => l.UnidadeId == unidade.Id && l.DataHora >= agora.AddHours(-24))
+            .Where(l => l.UnidadeId == unidade.Id && l.DataHora >= primeira && l.DataHora <= ultima)
             .ToDictionaryAsync(l => l.DataHora, ct);
-        foreach (var h in horas)
+        foreach (var h in normalizadas)
         {
             var ePrevisao = h.Hora > agora;
             if (existentes.TryGetValue(h.Hora, out var existente))
@@ -101,7 +112,18 @@ public sealed class MeteorologiaService(
                 db.LeiturasExteriores.Add(new LeituraExterior(unidade.Id, h.Hora, h.Temperatura, h.HumidadeRelativa,
                     h.PrecipitacaoMm, h.ProbabilidadeChuva, ePrevisao, fonte, agora));
         }
-        await db.SaveChangesAsync(ct);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Raro: outro pedido (ou o MeteorologiaWorker) guardou a mesma previsão ao mesmo tempo. Fica a dele.
+            log.LogInformation("Previsão de {Unidade} já actualizada por outro pedido ({Erro}).", unidade.Nome, ex.InnerException?.Message ?? ex.Message);
+            foreach (var entrada in db.LeiturasExteriores.Local.ToList())
+                db.LeiturasExteriores.Entry(entrada).State = EntityState.Detached;
+        }
         if (sucesso) UltimaFalha.TryRemove(unidade.Id, out _);
         return sucesso;
     }

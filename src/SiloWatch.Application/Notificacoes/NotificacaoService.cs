@@ -33,12 +33,49 @@ public sealed class NotificacaoService(
     public async Task NotificarAsync(Alerta alerta, ContextoAlerta contexto, CancellationToken ct)
     {
         var escalou = alerta.SeveridadeNotificada is not null; // já tinha sido avisado com severidade menor
-        var assunto = Assunto(alerta, contexto, escalou);
-        var corpo = Corpo(alerta, contexto, escalou);
-        var curto = MensagemCurta(alerta, contexto, escalou);
+        var envios = await EnviarAsync(alerta, await DestinosAsync(alerta, contexto.UnidadeId, ct),
+            Assunto(alerta, contexto, escalou), Corpo(alerta, contexto, escalou), MensagemCurta(alerta, contexto, escalou), ct);
 
+        if (envios == 0)
+            log.LogWarning("Alerta {Alerta} sem destinatários configurados (secção Notificacoes:Destinatarios).", alerta.Id);
+
+        alerta.MarcarNotificado();
+    }
+
+    /// <summary>
+    /// RN-11: aviso de escalonamento de um alerta Crítico que ninguém reconheceu. Vai para os utilizadores do
+    /// perfil desse degrau (Gestor ou Director) com acesso à unidade, por email, SMS e WhatsApp.
+    /// Devolve quantos envios se fizeram. Quem chama marca o alerta como escalado e grava.
+    /// </summary>
+    public async Task<int> EscalarAsync(Alerta alerta, NivelEscalonamento nivel, ContextoAlerta contexto, TimeSpan semReconhecimento,
+        CancellationToken ct)
+    {
+        var perfil = nivel == NivelEscalonamento.Director ? PerfilUtilizador.Director : PerfilUtilizador.Gestor;
+        var pessoas = (await directorio.DestinatariosAsync(contexto.UnidadeId, [perfil], ct))
+            .Concat(opcoes.Value.Destinatarios.Where(d => d.Perfil == perfil))
+            .DistinctBy(d => (d.Email ?? d.Telefone ?? d.Nome).ToLowerInvariant())
+            .ToList();
+        var destinos = (from pessoa in pessoas from canal in canais select (pessoa, canal)).ToList();
+
+        var espera = Formato.Duracao(semReconhecimento);
+        var quem = perfil == PerfilUtilizador.Director ? "Director" : "Gestor";
+        var assunto = $"[SiloWatch] ESCALONAMENTO — CRÍTICO sem reconhecimento há {espera} — Silo {contexto.Silo} ({contexto.Unidade}): " +
+                      $"{Titulo(alerta.Regra)} no sensor {alerta.Sensor}";
+        var corpo = $"Este alerta CRÍTICO está aberto há {espera} e ninguém o reconheceu. Por isso é enviado agora ao {quem} (RN-11).\n" +
+                    "Reconheça-o no SiloWatch para parar o escalonamento.\n\n" + Corpo(alerta, contexto, escalou: false);
+        var curto = $"SiloWatch ESCALONAMENTO: alerta CRÍTICO no silo {contexto.Silo} ({alerta.Sensor}) sem reconhecimento há {espera}. {alerta.Mensagem}";
+
+        var envios = await EnviarAsync(alerta, destinos, assunto, corpo, curto, ct);
+        if (envios == 0)
+            log.LogWarning("Escalonamento do alerta {Alerta} para {Perfil}: nenhum utilizador com esse perfil na unidade.", alerta.Id, quem);
+        return envios;
+    }
+
+    private async Task<int> EnviarAsync(Alerta alerta, List<(Destinatario Pessoa, ICanalNotificacao Canal)> destinos,
+        string assunto, string corpo, string curto, CancellationToken ct)
+    {
         var envios = 0;
-        foreach (var (pessoa, canal) in await DestinosAsync(alerta, contexto.UnidadeId, ct))
+        foreach (var (pessoa, canal) in destinos)
         {
             var destino = canal.UsaTelefone ? pessoa.Telefone : pessoa.Email;
             if (string.IsNullOrWhiteSpace(destino))
@@ -60,11 +97,7 @@ public sealed class NotificacaoService(
             db.Notificacoes.Add(new Notificacao(alerta.Id, canal.Nome, destino, assunto, estado, erro, relogio.GetUtcNow()));
             envios++;
         }
-
-        if (envios == 0)
-            log.LogWarning("Alerta {Alerta} sem destinatários configurados (secção Notificacoes:Destinatarios).", alerta.Id);
-
-        alerta.MarcarNotificado();
+        return envios;
     }
 
     private async Task<List<(Destinatario Pessoa, ICanalNotificacao Canal)>> DestinosAsync(Alerta alerta, Guid unidadeId, CancellationToken ct)

@@ -77,6 +77,13 @@ builder.Services.AddHttpClient<OpenMeteoFornecedor>(c =>
 builder.Services.AddTransient<IFornecedorMeteorologia>(sp => sp.GetRequiredService<OpenMeteoFornecedor>());
 builder.Services.AddHostedService<MeteorologiaWorker>();
 
+// Semana 6: escalonamento de alertas críticos não reconhecidos (RN-11, RF-22).
+builder.Services.AddScoped<EscalonamentoService>();
+builder.Services.AddScoped<SiloWatch.Application.Auditoria.AuditoriaService>();
+builder.Services.AddScoped<SiloWatch.Application.Relatorios.RelatorioService>();
+builder.Services.Configure<OpcoesEscalonamento>(builder.Configuration.GetSection(OpcoesEscalonamento.Seccao));
+builder.Services.AddHostedService<EscalonamentoWorker>();
+
 // Dois tipos de "utilizador":
 //  - pessoas, com um JWT no cabeçalho Authorization: Bearer ... (esquema por omissão);
 //  - gateways, com a chave no cabeçalho X-Api-Key (RNF-05).
@@ -143,6 +150,8 @@ app.MapLeituras();
 app.MapAnalise();
 app.MapPainel();
 app.MapDecisao();
+app.MapAuditoria();
+app.MapRelatorios();
 
 await app.PrepararBaseDadosAsync();
 

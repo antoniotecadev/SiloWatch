@@ -22,7 +22,8 @@ public sealed record AlertaResposta(
     string? TratamentoPor, DateTimeOffset? TratamentoEm,
     string? ResolvidoPor, DateTimeOffset? ResolvidoEm,
     TipoAccao? Accao, string? AccaoDescricao,
-    DateTimeOffset? CondicaoNormalDesde);
+    DateTimeOffset? CondicaoNormalDesde,
+    DateTimeOffset? CriticoDesde = null, NivelEscalonamento NivelEscalonamento = NivelEscalonamento.Nenhum, DateTimeOffset? EscaladoEm = null);
 
 public sealed record NotificacaoResposta(string Canal, string Destino, string Assunto, EstadoNotificacao Estado, string? Erro, DateTimeOffset EnviadaEm);
 
@@ -130,5 +131,6 @@ public sealed class AlertasService(IAppDbContext db, TimeProvider relogio, Contr
             a.Regra, Notificacoes.NotificacaoService.Titulo(a.Regra), a.Categoria, a.Severidade, a.Estado,
             a.Mensagem, a.Temperatura, a.VelocidadeGrausDia, a.DiasAteCritico, a.MediaVizinhos,
             a.CriadoEm, a.ActualizadoEm, a.ReconhecidoPor, a.ReconhecidoEm, a.TratamentoPor, a.TratamentoEm,
-            a.ResolvidoPor, a.ResolvidoEm, a.Accao, a.AccaoDescricao, a.CondicaoNormalDesde);
+            a.ResolvidoPor, a.ResolvidoEm, a.Accao, a.AccaoDescricao, a.CondicaoNormalDesde,
+            a.CriticoDesde, a.NivelEscalonamento, a.EscaladoEm);
 }

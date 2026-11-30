@@ -58,6 +58,9 @@ async function encaminhar(pedido: NextRequest, { params }: Contexto) {
   const devolver = new Headers();
   const tipoResposta = resposta.headers.get("content-type");
   if (tipoResposta) devolver.set("Content-Type", tipoResposta);
+  // Ficheiros (ex.: o relatório PDF): o nome com que o browser o guarda.
+  const anexo = resposta.headers.get("content-disposition");
+  if (anexo) devolver.set("Content-Disposition", anexo);
   if (tipoResposta?.startsWith("text/event-stream")) {
     // "no-transform": o servidor do Next.js não comprime (a compressão reteria os eventos).
     devolver.set("Cache-Control", "no-cache, no-transform");

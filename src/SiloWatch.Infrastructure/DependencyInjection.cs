@@ -14,8 +14,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<SiloWatchDbContext>(options =>
-            options.UseSqlServer(connectionString, sql => sql
+        // Semana 6: o AuditoriaInterceptor regista as alterações de configuração em cada gravação (RF-36).
+        services.AddScoped<AuditoriaInterceptor>();
+        services.AddDbContext<SiloWatchDbContext>((sp, options) => options
+            .AddInterceptors(sp.GetRequiredService<AuditoriaInterceptor>())
+            .UseSqlServer(connectionString, sql => sql
                 .EnableRetryOnFailure()
                 // Um Include de várias colecções (ex.: silo + cabos + sensores + parâmetros) vira várias
                 // consultas pequenas em vez de uma enorme com linhas repetidas.
@@ -50,6 +53,9 @@ public static class DependencyInjection
         services.AddScoped<GestaoUtilizadores>();
         services.AddScoped<IGestaoUtilizadores>(sp => sp.GetRequiredService<GestaoUtilizadores>());
         services.AddScoped<IDirectorioUtilizadores>(sp => sp.GetRequiredService<GestaoUtilizadores>());
+
+        // Semana 6: relatório semanal em PDF (RF-32), com a QuestPDF.
+        services.AddSingleton<SiloWatch.Application.Relatorios.IGeradorRelatorioPdf, Relatorios.RelatorioPdf>();
         return services;
     }
 }

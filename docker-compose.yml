@@ -4,16 +4,20 @@
 #   docker compose up --build                      → base de dados + API + gateway + email + frontend (como na VPS)
 #   docker compose --profile opcua up -d opcua     → servidor OPC UA de simulação (teste do conector real)
 #
-# Antes, copia .env.example para .env e muda a palavra-passe e a chave do gateway.
+# O ficheiro .env é OPCIONAL para testar no próprio computador: sem ele usam-se os valores de demonstração
+# abaixo (depois de ":-"). Para instalar num servidor, copie .env.example para .env e mude TODOS os segredos.
 #
 # Nota: numa instalação real o gateway NÃO corre aqui, corre num computador dentro da fábrica.
 # Está neste ficheiro só para a demonstração arrancar com um comando (RNF-17).
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    # A imagem do SQL Server só existe para Intel/AMD. Num Mac com chip Apple (M1–M4), o Docker Desktop corre-a
+    # em emulação (Rosetta). Em Windows e Linux com Intel/AMD esta linha não muda nada.
+    platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD}
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:-SiloWatch!Dev2026}
       MSSQL_PID: Developer
     ports:
       - "127.0.0.1:1433:1433"   # só acessível a partir da própria máquina
@@ -32,10 +36,10 @@ services:
       sqlserver:
         condition: service_healthy
     environment:
-      ConnectionStrings__SiloWatch: "Server=sqlserver,1433;Database=SiloWatch;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__SiloWatch: "Server=sqlserver,1433;Database=SiloWatch;User Id=sa;Password=${SQL_SA_PASSWORD:-SiloWatch!Dev2026};TrustServerCertificate=True"
       BaseDados__AplicarMigracoesNoArranque: "true"
       BaseDados__CarregarDadosDemonstracao: "true"
-      Demo__ChaveGateway: ${SILOWATCH_CHAVE_GATEWAY}
+      Demo__ChaveGateway: ${SILOWATCH_CHAVE_GATEWAY:-swg_demo_benguela_SO_PARA_DESENVOLVIMENTO_2026}
       # Semana 3: histórico de 96 h no primeiro arranque, análise de 5 em 5 min e emails para o Mailpit.
       Demo__GerarHistoricoInicial: "true"
       Analise__IntervaloMinutos: "5"
@@ -43,8 +47,13 @@ services:
       Email__Porta: "1025"
       Notificacoes__UrlBase: "http://localhost:3000"
       # Semana 4: chave dos tokens (JWT) e palavra-passe dos utilizadores de demonstração.
-      Jwt__Chave: ${SILOWATCH_JWT_CHAVE:?Falta SILOWATCH_JWT_CHAVE no .env (ver .env.example)}
+      Jwt__Chave: ${SILOWATCH_JWT_CHAVE:-chave_jwt_SO_PARA_TESTE_LOCAL_mude_em_producao_2026}
       Demo__PalavraPasse: ${SILOWATCH_DEMO_PALAVRA_PASSE:-SiloWatch!2026}
+      # Semana 6: escalonamento (RN-11). Por omissão 120 e 360 minutos (2 h e 6 h). Para a demonstração,
+      # descomente para ver o escalonamento em minutos (Gestor ao fim de 2 min, Director ao fim de 4 min).
+      # Escalonamento__MinutosGestor: "2"
+      # Escalonamento__MinutosDirector: "4"
+      # Escalonamento__IntervaloSegundos: "15"
     ports:
       - "8080:8080"
 
@@ -56,7 +65,7 @@ services:
       - api
     environment:
       Gateway__UrlServidor: "http://api:8080"
-      Gateway__ChaveApi: ${SILOWATCH_CHAVE_GATEWAY}
+      Gateway__ChaveApi: ${SILOWATCH_CHAVE_GATEWAY:-swg_demo_benguela_SO_PARA_DESENVOLVIMENTO_2026}
       Gateway__PastaDados: "/dados"
       # Ritmo de demonstração: lê de minuto a minuto e vê configuração nova (cenários) de 30 em 30 s.
       Gateway__IntervaloRecolhaSegundos: "60"

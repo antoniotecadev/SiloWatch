@@ -90,7 +90,12 @@ export function ListaAlertas() {
                     </TableCell>
                     <TableCell>{a.titulo}</TableCell>
                     <TableCell className="hidden max-w-md truncate text-muted-foreground lg:table-cell" title={a.mensagem}>{a.mensagem}</TableCell>
-                    <TableCell className="whitespace-nowrap">{NOMES_ESTADO_ALERTA[a.estado]}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {NOMES_ESTADO_ALERTA[a.estado]}
+                      {a.nivelEscalonamento !== "Nenhum" && (
+                        <span className="block text-xs font-medium text-critico">escalado ao {a.nivelEscalonamento}</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right whitespace-nowrap text-muted-foreground">{haQuanto(a.actualizadoEm)}</TableCell>
                   </TableRow>
                 ))}

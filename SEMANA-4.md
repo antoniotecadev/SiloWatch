@@ -144,7 +144,7 @@ cabeçalho `Authorization: Bearer <token>`.
 
 | Sintoma | Causa provável |
 | --- | --- |
-| `docker compose` diz "Falta SILOWATCH_JWT_CHAVE no .env" | O teu `.env` é anterior à semana 4. Copia as linhas novas do `.env.example`. |
+| `docker compose` diz "Falta SILOWATCH_JWT_CHAVE no .env" | Versão antiga do `docker-compose.yml`. Desde a semana 6, o `.env` é opcional e há valores de demonstração. |
 | A API não arranca: "Falta Jwt:Chave" | Em produção, define `Jwt__Chave` (32+ caracteres). Em desenvolvimento já vem no `appsettings.Development.json`. |
 | Login: "A API do SiloWatch não responde" | A API não está a correr ou `SILOWATCH_API_URL` (em `web/.env.local`) está errado. |
 | Login: "Email ou palavra-passe errados" com os utilizadores de demonstração | Falta `Demo:PalavraPasse` (ou `SILOWATCH_DEMO_PALAVRA_PASSE`), por isso não foram criados; vê o log da API. |

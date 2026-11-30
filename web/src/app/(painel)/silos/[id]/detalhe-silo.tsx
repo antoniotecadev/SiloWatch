@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { toast } from "sonner";
-import { ArrowLeft, Fan, FlaskConical, Loader2, WifiOff } from "lucide-react";
+import { ArrowLeft, Fan, FileText, FlaskConical, History, Loader2, WifiOff } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarraRisco, EstadoBadge, SeveridadeBadge } from "@/components/estado";
 import { GraficoSensorPainel } from "@/components/grafico-sensor";
@@ -44,6 +45,14 @@ export function DetalheSilo({ id }: { id: string }) {
           <h1 className="text-2xl font-semibold">Silo {mapa.codigo}</h1>
           <EstadoBadge estado={mapa.estado} className="text-sm" />
           <span className="text-sm text-muted-foreground">{mapa.unidade} · {mapa.tipoGrao} · {numero(mapa.alturaMetros)} m</span>
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <BotaoRelatorio siloId={id} />
+            {pode.verAuditoria(utilizador.perfil) && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/auditoria?siloId=${id}`}><History aria-hidden /> Alterações</Link>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -101,6 +110,37 @@ export function DetalheSilo({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * RF-32: relatório semanal em PDF. O browser descarrega-o pelo BFF (o cookie da sessão vai com o pedido).
+ * "Últimos 7 dias", ou uma semana completa anterior (segunda a domingo).
+ */
+function BotaoRelatorio({ siloId }: { siloId: string }) {
+  const segunda = (semanasAtras: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * semanasAtras);
+    return d.toISOString().slice(0, 10);
+  };
+  const opcoes = [
+    { texto: "Últimos 7 dias", url: `/api/sw/silos/${siloId}/relatorio` },
+    { texto: "Semana passada", url: `/api/sw/silos/${siloId}/relatorio?semana=${segunda(1)}` },
+    { texto: "Há duas semanas", url: `/api/sw/silos/${siloId}/relatorio?semana=${segunda(2)}` },
+  ];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm"><FileText aria-hidden /> Relatório PDF</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {opcoes.map((o) => (
+          <DropdownMenuItem key={o.texto} asChild>
+            <a href={o.url} download>{o.texto}</a>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

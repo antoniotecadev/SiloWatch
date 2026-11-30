@@ -29,6 +29,8 @@ public class Alerta
         Severidade = ocorrencia.Severidade;
         Estado = EstadoAlerta.Novo;
         CriadoEm = agora;
+        if (Severidade == SeveridadeAlerta.Critico)
+            CriticoDesde = agora;
         ActualizarValores(sensor, ocorrencia, agora);
     }
 
@@ -87,7 +89,11 @@ public class Alerta
     {
         if (!Aberto) return;
         if (ocorrencia.Severidade > Severidade)
+        {
             Severidade = ocorrencia.Severidade;
+            if (Severidade == SeveridadeAlerta.Critico)
+                CriticoDesde ??= agora; // o relógio do escalonamento começa quando passa a Crítico
+        }
         CondicaoNormalDesde = null;
         ActualizarValores(sensor, ocorrencia, agora);
     }
@@ -108,6 +114,45 @@ public class Alerta
     }
 
     public void MarcarNotificado() => SeveridadeNotificada = Severidade;
+
+    // ---------- Escalonamento (RN-11, RF-22) ----------
+
+    /// <summary>Desde quando o alerta é Crítico (é daqui que se contam as 2 h e as 6 h).</summary>
+    public DateTimeOffset? CriticoDesde { get; private set; }
+
+    /// <summary>Até onde já foi escalado (Nenhum, Gestor, Director).</summary>
+    public NivelEscalonamento NivelEscalonamento { get; private set; }
+    public DateTimeOffset? EscaladoEm { get; private set; }
+
+    /// <summary>
+    /// RN-11: um alerta Crítico não reconhecido em 2 h vai para o Gestor; em 6 h, para o Director.
+    /// Devolve o próximo degrau devido, ou null. Sobe um degrau de cada vez (mesmo que já tenham passado
+    /// as 6 h, primeiro o Gestor, no minuto seguinte o Director). Só alertas operacionais ainda "Novos":
+    /// reconhecer o alerta (ou começar a tratá-lo) pára o escalonamento.
+    /// </summary>
+    public NivelEscalonamento? EscalonamentoDevido(DateTimeOffset agora, TimeSpan paraGestor, TimeSpan paraDirector)
+    {
+        if (Estado != EstadoAlerta.Novo || Categoria != CategoriaAlerta.Operacional ||
+            Severidade != SeveridadeAlerta.Critico || CriticoDesde is not { } desde)
+            return null;
+
+        var semReconhecimento = agora - desde;
+        return NivelEscalonamento switch
+        {
+            NivelEscalonamento.Nenhum when semReconhecimento >= paraGestor => NivelEscalonamento.Gestor,
+            NivelEscalonamento.Gestor when semReconhecimento >= paraDirector => NivelEscalonamento.Director,
+            _ => null
+        };
+    }
+
+    public void Escalar(NivelEscalonamento nivel, DateTimeOffset agora)
+    {
+        if (nivel <= NivelEscalonamento)
+            throw new DomainException("O alerta já foi escalado até este nível.");
+        NivelEscalonamento = nivel;
+        EscaladoEm = agora;
+        ActualizadoEm = agora;
+    }
 
     // ---------- Chamado pelas pessoas (RF-19) ----------
 
