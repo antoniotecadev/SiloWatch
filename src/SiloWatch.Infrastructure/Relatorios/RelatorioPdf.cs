@@ -30,7 +30,7 @@ internal sealed class RelatorioPdf : IGeradorRelatorioPdf
         {
             pagina.Size(PageSizes.A4);
             pagina.Margin(1.6f, Unit.Centimetre);
-            pagina.DefaultTextStyle(t => t.FontSize(9).FontColor(Escuro).FontFamily(Fonts.Lato));
+            pagina.DefaultTextStyle(t => t.FontSize(9).FontColor(Escuro).FontFamily("Lato"));
 
             pagina.Header().Element(c => Cabecalho(c, r));
             pagina.Content().PaddingVertical(10).Column(col =>

@@ -7,7 +7,7 @@ quando arejar com a meteorologia real e indica que silo escoar primeiro, em tone
 O SiloWatch é uma camada de decisão no **nível 3 da pirâmide ISA-95**. Não substitui sensores, PLCs nem o
 WinCC: lê os dados que eles já produzem e acrescenta análise, recomendação e visão de negócio.
 
-> **Estado:** semanas 1 a 5 concluídas e o escalonamento de alertas da semana 6. 193 testes automáticos.
+> **Estado:** semanas 1 a 5 concluídas e o escalonamento de alertas da semana 6. 201 testes automáticos.
 > Tudo arranca com **um comando**, em Windows, Linux ou macOS.
 
 ---
@@ -254,7 +254,7 @@ Exemplo, para o escalonamento em minutos:
 
 ```bash
 dotnet build                                  # compila tudo
-dotnet test                                   # 193 testes (precisa do Docker a correr)
+dotnet test                                   # 201 testes (precisa do Docker a correr)
 dotnet run --project src/SiloWatch.Gateway -- testar    # testa a ligação de cada conector e mostra um valor
 cd web && npm run lint && npm run build       # verifica e compila o frontend
 
@@ -392,7 +392,7 @@ dotnet test          # precisa do Docker a correr (os testes de integração arr
 | --- | --- | --- |
 | `SiloWatch.Domain.Tests` | 144 | Regras do domínio: motor de análise com o simulador verdadeiro (sem falsos alarmes; ponto quente apanhado antes do limite), alertas, lotes, arejamento, risco, escoamento, escalonamento |
 | `SiloWatch.Gateway.Tests` | 9 | Store and forward: sem internet nada se apaga; reenvio por ordem e sem duplicar |
-| `SiloWatch.Api.Tests` | 40 | A API real com um SQL Server real: autenticação, 403 por perfil e por unidade, ingestão idempotente, alerta → email → Crítico, tempo real, kwanzas em risco, escoamento, arejamento, escalonamento |
+| `SiloWatch.Api.Tests` | 48 | A API real com um SQL Server real: autenticação, 403 por perfil e por unidade, ingestão idempotente, alerta → email → Crítico, tempo real, kwanzas em risco, escoamento, arejamento, escalonamento |
 
 O GitHub Actions ([ci.yml](.github/workflows/ci.yml)) corre os testes e compila o frontend em cada `push`.
 
