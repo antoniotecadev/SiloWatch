@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f3ed">
+  <meta name="description" content="Uma apresentação interactiva sobre o problema que o SiloWatch resolve e como ajuda a proteger o grão.">
+  <title>SiloWatch — do sinal à decisão</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f3ed;
+      --white: #fffefa;
+      --ink: #172a23;
+      --muted: #748078;
+      --line: #e4e6df;
+      --forest: #164b3a;
+      --forest-dark: #0c3026;
+      --lime: #d3ef7c;
+      --amber: #e5a436;
+      --red: #d65b4a;
+      --blue: #83b9d1;
+      --shadow: 0 24px 80px rgb(22 43 34 / 12%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 7% 8%, rgb(211 239 124 / 17%), transparent 26rem),
+        var(--paper);
+    }
+
+    button { font: inherit; }
+
+    .app {
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: 74px minmax(0, 1fr) 76px;
+      justify-items: center;
+      padding: 0 28px;
+    }
+
+    .topbar, .controls {
+      width: min(1320px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 760;
+      letter-spacing: -.035em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--lime);
+      background: var(--forest);
+    }
+
+    .top-actions, .control-actions {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .eyebrow, .micro-label {
+      color: var(--forest);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .deck {
+      position: relative;
+      width: min(1320px, 100%);
+      height: min(780px, calc(100svh - 150px));
+      min-height: 570px;
+      overflow: hidden;
+      border: 1px solid rgb(28 54 43 / 9%);
+      border-radius: 28px;
+      background: var(--white);
+      box-shadow: var(--shadow);
+    }
+
+    .slide {
+      width: 100%;
+      height: 100%;
+      display: none;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+      align-items: center;
+      gap: clamp(24px, 5vw, 72px);
+      overflow: hidden;
+      padding: clamp(32px, 6vw, 82px);
+      isolation: isolate;
+    }
+
+    .slide.is-active { display: grid; }
+
+    .slide::after {
+      content: attr(data-number);
+      position: absolute;
+      z-index: -1;
+      right: 4%;
+      bottom: -19%;
+      color: rgb(22 75 58 / 3%);
+      font-size: clamp(180px, 27vw, 380px);
+      font-weight: 850;
+      line-height: 1;
+      letter-spacing: -.1em;
+      pointer-events: none;
+    }
+
+    .copy { max-width: 570px; }
+
+    h1, h2, p { margin-top: 0; }
+
+    h1, h2 {
+      margin-bottom: 20px;
+      font-size: clamp(39px, 5.2vw, 70px);
+      line-height: .99;
+      letter-spacing: -.065em;
+      font-weight: 740;
+    }
+
+    h2 { font-size: clamp(34px, 4.25vw, 57px); }
+
+    .lead {
+      max-width: 560px;
+      color: #59665f;
+      font-size: clamp(16px, 1.55vw, 20px);
+      line-height: 1.55;
+    }
+
+    .small-copy {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .accent { color: var(--forest); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: #536159;
+      background: rgb(255 254 250 / 75%);
+      font-size: 11px;
+      font-weight: 680;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #54a879;
+      box-shadow: 0 0 0 4px rgb(84 168 121 / 13%);
+    }
+
+    .visual {
+      min-width: 0;
+      position: relative;
+    }
+
+    .visual-card {
+      border: 1px solid rgb(28 54 43 / 9%);
+      border-radius: 22px;
+      padding: 23px;
+      background: #f8f8f3;
+      box-shadow: 0 12px 35px rgb(22 43 34 / 7%);
+    }
+
+    .dark {
+      color: #f6f7ef;
+      background:
+        radial-gradient(ellipse at 76% 34%, rgb(58 126 86 / 30%), transparent 36%),
+        linear-gradient(130deg, #0d3026, #143f31 60%, #1b4e39);
+    }
+
+    .dark .eyebrow { color: var(--lime); }
+    .dark .lead { color: #cfdbd0; }
+    .slide.dark::after { color: rgb(255 255 255 / 3%); }
+    .dark .accent { color: var(--lime); }
+    .dark .pill {
+      color: #d9e3d9;
+      border-color: rgb(255 255 255 / 19%);
+      background: rgb(255 255 255 / 6%);
+    }
+
+    .hero-copy { position: relative; z-index: 1; }
+    .hero-copy h1 { max-width: 680px; }
+    .hero-tagline {
+      margin-top: 32px;
+      color: #d3e2d5;
+      font-size: 13px;
+      letter-spacing: .01em;
+    }
+
+    .hero-art {
+      min-height: 390px;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .hero-art::before, .hero-art::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgb(211 239 124 / 17%);
+      border-radius: 50%;
+      aspect-ratio: 1;
+    }
+
+    .hero-art::before { width: 90%; }
+    .hero-art::after { width: 68%; }
+
+    .silo-illustration {
+      z-index: 1;
+      width: min(78%, 350px);
+      filter: drop-shadow(0 28px 30px rgb(0 0 0 / 19%));
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .floating-label {
+      position: absolute;
+      z-index: 2;
+      border: 1px solid rgb(255 255 255 / 16%);
+      border-radius: 13px;
+      padding: 11px 14px;
+      color: #e7eee5;
+      background: rgb(13 48 38 / 86%);
+      box-shadow: 0 10px 24px rgb(0 0 0 / 16%);
+      font-size: 11px;
+      backdrop-filter: blur(8px);
+    }
+
+    .floating-label strong { display: block; margin-top: 4px; color: var(--lime); font-size: 17px; }
+    .label-one { top: 16%; right: 0; }
+    .label-two { bottom: 13%; left: -2%; }
+
+    .three-cards, .metric-row, .steps, .role-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .three-cards { grid-template-columns: repeat(3, 1fr); margin-top: 30px; }
+    .problem-card, .step-card, .metric-card, .role-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      background: rgb(255 255 255 / 76%);
+    }
+
+    .problem-card b, .step-card b { display: block; margin-bottom: 7px; font-size: 13px; }
+    .problem-card p, .step-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .compare-card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      padding: 14px;
+      background: var(--white);
+    }
+
+    .compare-card.added {
+      border-color: #cbd9b7;
+      background: #f5f8ee;
+    }
+
+    .compare-card .micro-label { font-size: 8px; letter-spacing: .1em; }
+    .compare-card strong { display: block; min-height: 42px; margin: 10px 0 4px; font-size: 12px; line-height: 1.35; }
+    .compare-card p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .compare-graph { width: 100%; margin-top: 5px; }
+
+    .silo-map {
+      display: grid;
+      grid-template-columns: 35px repeat(4, minmax(24px, 1fr));
+      gap: 8px;
+      align-items: center;
+      margin: 18px 0 15px;
+    }
+
+    .level { color: #87918a; font-size: 9px; text-align: right; }
+    .sensor {
+      aspect-ratio: 1.1;
+      border-radius: 8px;
+      background: #a6d4a0;
+    }
+    .sensor.warm { background: #f0c266; }
+    .sensor.hot { background: #e37f57; box-shadow: 0 0 0 4px rgb(227 127 87 / 16%); }
+    .map-legend { display: flex; gap: 14px; color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 8px; height: 8px; border-radius: 3px; background: #a6d4a0; }
+    .legend-swatch.warn { background: #f0c266; }
+    .legend-swatch.crit { background: #e37f57; }
+
+    .stack { display: grid; gap: 10px; }
+    .stack-row {
+      display: grid;
+      grid-template-columns: 38px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--white);
+    }
+
+    .stack-icon, .step-number {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--forest);
+      background: #eaf1dd;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .stack-row strong { display: block; font-size: 12px; }
+    .stack-row small { color: var(--muted); font-size: 10px; }
+    .stack-row .right { color: var(--forest); font-size: 10px; font-weight: 750; }
+
+    .flow-card {
+      border-radius: 22px;
+      padding: 24px;
+      color: #eef4ed;
+      background: var(--forest-dark);
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .flow-step {
+      min-height: 120px;
+      position: relative;
+      border: 1px solid rgb(255 255 255 / 13%);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgb(255 255 255 / 4%);
+    }
+
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 42%;
+      right: -14px;
+      z-index: 1;
+      color: var(--lime);
+      font-size: 17px;
+    }
+
+    .flow-step small { color: var(--lime); font-size: 10px; font-weight: 800; }
+    .flow-step strong { display: block; margin: 11px 0 6px; font-size: 13px; }
+    .flow-step span { color: #c1d0c4; font-size: 10px; line-height: 1.45; }
+
+    .chart {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      background: #fbfcf8;
+    }
+
+    .chart-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .chart-top strong { font-size: 13px; }
+    .chart-top small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .chart-badge {
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: #85520a;
+      background: #fff1d2;
+      font-size: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .chart svg { width: 100%; margin-top: 12px; }
+    .chart-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .metric-row { grid-template-columns: repeat(2, 1fr); margin-top: 14px; }
+    .metric-card { padding: 15px; }
+    .metric-card span { display: block; color: var(--muted); font-size: 10px; }
+    .metric-card strong { display: block; margin: 7px 0 3px; font-size: clamp(21px, 2.3vw, 29px); letter-spacing: -.05em; }
+    .metric-card small { color: #89938b; font-size: 9px; }
+
+    .steps { grid-template-columns: repeat(4, 1fr); margin-top: 27px; }
+    .step-card { min-height: 150px; }
+    .step-number { width: 29px; height: 29px; margin-bottom: 14px; border-radius: 9px; }
+
+    .role-list { grid-template-columns: repeat(2, 1fr); }
+    .role-card { display: flex; align-items: flex-start; gap: 11px; }
+    .role-check {
+      width: 21px;
+      height: 21px;
+      flex: 0 0 21px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--forest);
+      background: #e8f1dc;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .role-card strong { display: block; margin-bottom: 4px; font-size: 11px; }
+    .role-card small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 9px;
+      color: #886212;
+      background: #fff2d6;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .final-copy h2 { max-width: 700px; }
+    .final-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; }
+    .final-list span {
+      border: 1px solid rgb(255 255 255 / 17%);
+      border-radius: 999px;
+      padding: 9px 13px;
+      color: #e1ece0;
+      font-size: 11px;
+    }
+
+    .button {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 0 13px;
+      color: var(--ink);
+      background: rgb(255 255 255 / 68%);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+
+    .button:hover { transform: translateY(-1px); border-color: #bac8b8; background: white; }
+    .button.primary { border-color: var(--forest); color: white; background: var(--forest); }
+    .button.primary:hover { background: #0e3c2d; }
+    .button.icon { width: 39px; padding: 0; font-size: 17px; }
+    .button:focus-visible, .dot-button:focus-visible { outline: 3px solid #9dbb59; outline-offset: 3px; }
+
+    .controls { color: var(--muted); font-size: 11px; }
+    .slide-counter { min-width: 58px; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 750; text-align: center; }
+    .control-hint { display: flex; align-items: center; gap: 7px; }
+    kbd {
+      border: 1px solid #dfe3da;
+      border-radius: 5px;
+      padding: 3px 5px;
+      color: #546158;
+      background: #fffefa;
+      font: inherit;
+      font-size: 9px;
+    }
+
+    .progress-track {
+      width: min(220px, 23vw);
+      height: 4px;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #dfe4dc;
+    }
+    .progress-fill {
+      width: 8.33%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--forest);
+      transition: width .35s ease;
+    }
+
+    .dot-nav { display: flex; align-items: center; gap: 6px; }
+    .dot-button {
+      width: 8px;
+      height: 8px;
+      border: 0;
+      border-radius: 50%;
+      padding: 0;
+      background: #cbd2c8;
+      cursor: pointer;
+    }
+    .dot-button[aria-current="true"] { width: 21px; border-radius: 999px; background: var(--forest); }
+
+    .speaker-note {
+      display: none;
+      position: absolute;
+      right: 26px;
+      bottom: 23px;
+      left: 26px;
+      z-index: 3;
+      border: 1px solid rgb(22 75 58 / 14%);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: #365046;
+      background: rgb(245 248 237 / 96%);
+      box-shadow: 0 8px 25px rgb(25 47 36 / 9%);
+      font-size: 11px;
+      line-height: 1.45;
+      backdrop-filter: blur(9px);
+    }
+    .show-notes .speaker-note { display: block; }
+    .speaker-note b { margin-right: 7px; color: var(--forest); }
+
+    .reading-label { display: none; }
+    .reading-mode .app { grid-template-rows: 74px minmax(0, 1fr) 64px; }
+    .reading-mode .deck {
+      height: calc(100svh - 150px);
+      max-height: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      scroll-behavior: smooth;
+      scroll-snap-type: y mandatory;
+    }
+    .reading-mode .slide {
+      width: min(1320px, 100%);
+      height: calc(100svh - 174px);
+      min-height: 570px;
+      display: grid;
+      margin: 12px auto 22px;
+      border: 1px solid rgb(28 54 43 / 9%);
+      border-radius: 28px;
+      background-color: var(--white);
+      box-shadow: var(--shadow);
+      scroll-snap-align: start;
+    }
+    .reading-mode .slide.dark {
+      background:
+        radial-gradient(ellipse at 76% 34%, rgb(58 126 86 / 30%), transparent 36%),
+        linear-gradient(130deg, #0d3026, #143f31 60%, #1b4e39);
+    }
+    .reading-mode .reading-label { display: inline; }
+    .reading-mode .control-hint, .reading-mode .dot-nav { display: none; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+
+    @media (max-width: 800px) {
+      .app { grid-template-rows: 62px minmax(0, 1fr) 68px; padding: 0 12px; }
+      .topbar, .controls { gap: 8px; }
+      .topbar .eyebrow { display: none; }
+      .button { min-height: 35px; padding: 0 10px; }
+      .deck { height: calc(100svh - 142px); min-height: 580px; border-radius: 20px; }
+      .slide {
+        grid-template-columns: 1fr;
+        align-content: center;
+        gap: 20px;
+        overflow-y: auto;
+        padding: 28px;
+      }
+      .copy { max-width: none; }
+      h1 { font-size: clamp(39px, 9vw, 58px); }
+      h2 { font-size: clamp(34px, 8vw, 49px); }
+      .visual { max-width: 520px; width: 100%; margin: 0 auto; }
+      .speaker-note { position: relative; inset: auto; grid-column: 1; }
+      .hero-art { min-height: 210px; }
+      .silo-illustration { width: min(52%, 210px); }
+      .hero-art::before { width: 70%; }
+      .hero-art::after { width: 52%; }
+      .floating-label { padding: 8px 10px; font-size: 9px; }
+      .floating-label strong { font-size: 14px; }
+      .label-one { top: 8%; right: 2%; }
+      .label-two { bottom: 7%; left: 0; }
+      .flow { gap: 7px; }
+      .flow-step { min-height: 110px; padding: 10px; }
+      .flow-step:not(:last-child)::after { right: -10px; }
+      .steps { gap: 7px; }
+      .step-card { min-height: 134px; padding: 11px; }
+      .reading-mode .app { grid-template-rows: 62px minmax(0, 1fr) 60px; }
+      .reading-mode .deck { height: calc(100svh - 132px); }
+      .reading-mode .slide { height: auto; min-height: calc(100svh - 150px); margin: 8px auto 16px; }
+    }
+
+    @media (max-width: 520px) {
+      .app { padding: 0 8px; }
+      .brand { gap: 7px; font-size: 13px; }
+      .brand-mark { width: 29px; height: 29px; border-radius: 9px; }
+      .top-actions { gap: 5px; }
+      .top-actions .button { padding: 0 8px; font-size: 10px; }
+      .top-actions .button.icon { width: 35px; padding: 0; }
+      .deck { min-height: 570px; }
+      .slide { gap: 17px; padding: 23px 20px; }
+      .three-cards { gap: 6px; margin-top: 17px; }
+      .problem-card { padding: 11px 9px; }
+      .problem-card b { font-size: 11px; }
+      .problem-card p { font-size: 9px; }
+      .visual-card { padding: 16px; }
+      .flow-card { padding: 16px; }
+      .flow { grid-template-columns: repeat(2, 1fr); }
+      .flow-step { min-height: 92px; }
+      .flow-step:nth-child(2)::after { display: none; }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .step-card { min-height: 120px; }
+      .role-list { gap: 7px; }
+      .role-card { gap: 7px; padding: 10px; }
+      .compare-grid { grid-template-columns: 1fr; }
+      .compare-card strong { min-height: 0; }
+      .controls { font-size: 10px; }
+      .control-hint { display: none; }
+      .progress-track { width: 20vw; }
+      .dot-nav { gap: 4px; }
+      .dot-button { width: 6px; height: 6px; }
+      .dot-button[aria-current="true"] { width: 14px; }
+      .button.icon { width: 34px; min-height: 34px; }
+      .reading-mode .slide { min-height: 570px; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 0; }
+      body, .app { min-height: 0; background: white; }
+      .app { display: block; padding: 0; }
+      .topbar, .controls { display: none !important; }
+      .deck, .reading-mode .deck {
+        width: 100%;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .slide, .slide.is-active, .reading-mode .slide {
+        width: 100%;
+        height: 100vh;
+        min-height: 0;
+        display: grid !important;
+        break-after: page;
+        page-break-after: always;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .speaker-note { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="#slide-1" aria-label="SiloWatch, início da apresentação">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M5 8.5 12 4l7 4.5v11H5v-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M8 11h8M8 14.5h8M8 18h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M12 8.5v11" stroke="currentColor" stroke-width="1.2" opacity=".7"/>
+          </svg>
+        </span>
+        <span>SiloWatch</span>
+        <span class="eyebrow">do sinal à decisão</span>
+      </a>
+      <div class="top-actions">
+        <button class="button" id="notesToggle" type="button" aria-pressed="false" title="Mostrar ou ocultar notas do apresentador">Notas</button>
+        <button class="button" id="readingToggle" type="button" aria-pressed="false" title="Alternar entre apresentação e leitura autónoma">Ler tudo</button>
+        <button class="button icon" id="printButton" type="button" aria-label="Imprimir ou guardar como PDF" title="Imprimir / guardar PDF">↧</button>
+      </div>
+    </header>
+
+    <main class="deck" id="deck" aria-label="Apresentação interactiva">
+      <section class="slide dark is-active" id="slide-1" data-number="01" aria-label="Slide 1 de 12">
+        <div class="copy hero-copy">
+          <p class="eyebrow">Uma plataforma de decisão para o armazenamento de grão</p>
+          <h1>O risco começa antes de alguém o <span class="accent">ver.</span></h1>
+          <p class="lead">O SiloWatch transforma leituras de temperatura em alertas antecipados e decisões mais informadas — sem comandar equipamentos.</p>
+          <div class="hero-tagline">Lê. Prevê. Explica. Recomenda. A decisão continua humana.</div>
+          <p style="margin-top:27px"><span class="pill"><span class="dot"></span> Apresentação em 6 minutos <span aria-hidden="true">·</span> problema + solução</span></p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg class="silo-illustration" viewBox="0 0 300 380" fill="none">
+            <defs>
+              <linearGradient id="siloMetal" x1="62" y1="70" x2="238" y2="330" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#DCE6D1"/><stop offset=".45" stop-color="#91AA95"/><stop offset="1" stop-color="#547667"/>
+              </linearGradient>
+              <linearGradient id="grain" x1="100" y1="240" x2="200" y2="320" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#D3EF7C"/><stop offset="1" stop-color="#A2C759"/>
+              </linearGradient>
+            </defs>
+            <path d="M66 89 150 43l84 46v214c0 12-10 22-22 22H88c-12 0-22-10-22-22V89Z" fill="url(#siloMetal)" stroke="#E4EEDB" stroke-width="3"/>
+            <path d="M66 89 150 43l84 46M88 325l62 39 62-39" stroke="#E5EFDC" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M85 210c28-12 49 9 75 0s38-11 55-2v93H85v-91Z" fill="url(#grain)" opacity=".96"/>
+            <path d="M87 116h126M87 146h126M87 176h126M87 206h126M87 236h126M87 266h126M112 92v209M150 70v244M188 92v209" stroke="#375B4A" stroke-opacity=".5" stroke-width="2"/>
+            <circle cx="185" cy="199" r="13" fill="#E5A436" stroke="#FFF1D2" stroke-width="5"/>
+            <circle cx="185" cy="199" r="4" fill="#FFF7E7"/>
+            <path d="M215 104h21M215 132h21" stroke="#F0F6E9" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="floating-label label-one">temperatura <strong>em tendência</strong></div>
+          <div class="floating-label label-two">um sinal pequeno <strong>pode importar</strong></div>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Comece pela ideia central: o SiloWatch não substitui sensores nem SCADA; liga dados existentes a uma decisão atempada.</aside>
+      </section>
+
+      <section class="slide" id="slide-2" data-number="02" aria-label="Slide 2 de 12">
+        <div class="copy">
+          <p class="eyebrow">O problema</p>
+          <h2>O calor pode crescer <span class="accent">por dentro</span>, sem ser óbvio.</h2>
+          <p class="lead">O aquecimento pode começar numa zona pequena, escondida no meio do grão. Quando alguém o nota, pode já haver menos tempo para escolher a melhor resposta.</p>
+          <div class="three-cards">
+            <div class="problem-card"><b>Difícil de ver</b><p>O silo é grande; a alteração pode começar num único sensor.</p></div>
+            <div class="problem-card"><b>Difícil de acompanhar</b><p>Uma leitura sozinha não mostra se a temperatura está a subir.</p></div>
+            <div class="problem-card"><b>Difícil de priorizar</b><p>Saber que há um aviso não responde qual silo tratar primeiro.</p></div>
+          </div>
+        </div>
+        <div class="visual visual-card">
+          <div class="micro-label">Dentro de um silo</div>
+          <div class="silo-map" role="img" aria-label="Mapa ilustrativo de sensores: a maioria normal e um ponto quente localizado">
+            <span></span><span class="level">N4</span><span class="level">N3</span><span class="level">N2</span><span class="level">N1</span>
+            <span class="level">C1</span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span>
+            <span class="level">C2</span><span class="sensor"></span><span class="sensor"></span><span class="sensor warm"></span><span class="sensor hot"></span>
+            <span class="level">C3</span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span>
+            <span class="level">C4</span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span><span class="sensor"></span>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><i class="legend-swatch"></i> normal</span>
+            <span class="legend-item"><i class="legend-swatch warn"></i> atenção</span>
+            <span class="legend-item"><i class="legend-swatch crit"></i> foco</span>
+          </div>
+          <p class="small-copy" style="margin:18px 0 0">Cada quadrado representa um sensor. O mapa mostra onde a temperatura está diferente.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Explique que o ponto quente é localizado: olhar para a média do silo pode esconder uma alteração num sensor.</aside>
+      </section>
+
+      <section class="slide" id="slide-3" data-number="03" aria-label="Slide 3 de 12">
+        <div class="copy">
+          <p class="eyebrow">O que muda</p>
+          <h2>Um alarme avisa. O SiloWatch ajuda a perceber <span class="accent">o que vem a seguir.</span></h2>
+          <p class="lead">Um alarme por limite avisa quando a leitura chega ao valor definido. O SiloWatch acrescenta o caminho até esse limite: mostra a subida, o contexto e uma estimativa do que pode acontecer.</p>
+          <p class="small-copy">Não é preciso substituir o alarme existente. O SiloWatch acrescenta uma camada de análise e decisão.</p>
+        </div>
+        <div class="visual compare-grid">
+          <div class="compare-card">
+            <span class="micro-label">Alarme por limite</span>
+            <strong>«A temperatura chegou ao valor definido.»</strong>
+            <svg class="compare-graph" viewBox="0 0 230 82" role="img" aria-label="Linha de temperatura que cruza o limite e dispara um alarme">
+              <path d="M8 20H222M8 48H222M8 74H222" stroke="#e7ebe3"/>
+              <path d="M8 29H222" stroke="#d65b4a" stroke-dasharray="4 4"/>
+              <path d="M8 68C45 63 68 59 100 48S145 35 165 28" fill="none" stroke="#4e9167" stroke-width="3" stroke-linecap="round"/>
+              <path d="M165 28C184 24 202 20 222 17" fill="none" stroke="#d65b4a" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="165" cy="28" r="5" fill="#fff" stroke="#d65b4a" stroke-width="3"/>
+              <text x="146" y="12" fill="#b64d40" font-size="9">limite</text>
+            </svg>
+            <p>Avisa quando a medição atinge ou ultrapassa o limite configurado.</p>
+          </div>
+          <div class="compare-card added">
+            <span class="micro-label">Com SiloWatch</span>
+            <strong>«Está a subir. Pode chegar ao limite em cerca de 4 dias.»</strong>
+            <svg class="compare-graph" viewBox="0 0 230 82" role="img" aria-label="Linha de temperatura abaixo do limite com uma previsão tracejada até ao limite">
+              <path d="M8 20H222M8 48H222M8 74H222" stroke="#e1e8d9"/>
+              <path d="M8 20H222" stroke="#d65b4a" stroke-dasharray="4 4"/>
+              <path d="M8 70C45 64 68 61 100 50S145 46 164 44" fill="none" stroke="#4e9167" stroke-width="3" stroke-linecap="round"/>
+              <path d="M164 44 222 20" fill="none" stroke="#4e9167" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>
+              <circle cx="164" cy="44" r="5" fill="#fff" stroke="#e5a436" stroke-width="3"/>
+              <text x="127" y="38" fill="#586b5b" font-size="9">agora</text>
+              <text x="187" y="15" fill="#b64d40" font-size="9">limite</text>
+            </svg>
+            <p>Acrescenta tendência, comparação com sensores próximos e tempo estimado.</p>
+          </div>
+          <p class="small-copy" style="grid-column:1/-1;margin:2px 2px 0">Os sistemas e as configurações variam. A comparação é entre um alarme simples por limite e a análise adicional do SiloWatch — não entre todos os produtos existentes.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Evite dizer que os sistemas existentes só fazem alarmes. Diga que o SiloWatch complementa os alarmes por limite com análise da evolução e contexto.</aside>
+      </section>
+
+      <section class="slide" id="slide-4" data-number="04" aria-label="Slide 4 de 12">
+        <div class="copy">
+          <p class="eyebrow">Do dado à resposta</p>
+          <h2>Do «está quente?» para <span class="accent">«o que fazemos agora?»</span></h2>
+          <p class="lead">O sistema junta leituras ao longo do tempo e mostra o que mudou, onde mudou e o que pode merecer atenção.</p>
+          <p class="small-copy"><strong>Tendência</strong> é a direcção e o ritmo com que uma temperatura muda.</p>
+        </div>
+        <div class="visual stack">
+          <div class="stack-row"><span class="stack-icon">01</span><span><strong>O que está a acontecer?</strong><small>Leitura actual e sensores envolvidos.</small></span><span class="right">ver</span></div>
+          <div class="stack-row"><span class="stack-icon">02</span><span><strong>Está a mudar?</strong><small>Ritmo de subida ou descida ao longo do tempo.</small></span><span class="right">entender</span></div>
+          <div class="stack-row"><span class="stack-icon">03</span><span><strong>O que pode estar em risco?</strong><small>Grão, stock (quantidade armazenada) e sensores próximos.</small></span><span class="right">contexto</span></div>
+          <div class="stack-row" style="border-color:#cdddbb;background:#f4f8eb">
+            <span class="stack-icon" style="color:#fff;background:#164b3a">04</span>
+            <span><strong>Qual é a próxima decisão?</strong><small>Alerta explicado e opções para a equipa avaliar.</small></span>
+            <span class="right">agir</span>
+          </div>
+          <p class="small-copy" style="margin:7px 2px 0">O SiloWatch ajuda a responder — a pessoa responsável decide e actua.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Explique “tendência” como a mudança ao longo do tempo; não é apenas a temperatura de um instante.</aside>
+      </section>
+
+      <section class="slide dark" id="slide-5" data-number="05" aria-label="Slide 5 de 12">
+        <div class="copy">
+          <p class="eyebrow">A solução</p>
+          <h2>Acrescenta análise — sem mexer nos <span class="accent">controlos da fábrica.</span></h2>
+          <p class="lead">O SiloWatch recebe uma cópia das leituras, procura sinais de risco e dá à equipa uma visão comum dos silos.</p>
+          <p><span class="pill">ISA-95: referência para organizar os sistemas da indústria. O SiloWatch fica na camada de operações (nível 3).</span></p>
+        </div>
+        <div class="visual flow-card">
+          <div class="micro-label" style="color:#d3ef7c">Cada parte tem um papel</div>
+          <div class="flow">
+            <div class="flow-step"><small>01 · FÁBRICA</small><strong>Sensores + PLC + SCADA</strong><span>PLC controla máquinas; SCADA mostra estados e alarmes.</span></div>
+            <div class="flow-step"><small>02 · GATEWAY</small><strong>Computador de ligação</strong><span>Lê e envia dados para fora; não comanda máquinas.</span></div>
+            <div class="flow-step"><small>03 · SILOWATCH</small><strong>Analisa e explica</strong><span>Mostra tendência, alertas, risco e recomendações.</span></div>
+            <div class="flow-step"><small>04 · EQUIPA</small><strong>Escolhe a resposta</strong><span>A recomendação apoia; a pessoa decide.</span></div>
+          </div>
+          <p class="small-copy" style="margin:20px 0 0;color:#bdcec1">PLC = controlador industrial. SCADA = sistema de supervisão e aquisição de dados. O SiloWatch trabalha ao lado deles.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> PLC significa controlador lógico programável — o computador industrial que executa controlos. SCADA é o sistema usado para supervisionar o processo. O SiloWatch não os substitui nem envia comandos.</aside>
+      </section>
+
+      <section class="slide" id="slide-6" data-number="06" aria-label="Slide 6 de 12">
+        <div class="copy">
+          <p class="eyebrow">Como funciona</p>
+          <h2>Quatro passos, da leitura a uma <span class="accent">resposta mais clara.</span></h2>
+          <p class="lead">A equipa não precisa de juntar informação em vários ecrãs: o SiloWatch organiza-a no mesmo percurso.</p>
+          <div class="steps">
+            <div class="step-card"><span class="step-number">1</span><b>Ler</b><p class="small-copy">O gateway (computador de ligação) recolhe dados via OPC UA, um protocolo industrial de comunicação.</p></div>
+            <div class="step-card"><span class="step-number">2</span><b>Guardar</b><p class="small-copy">Um buffer (fila de segurança) em SQLite guarda as leituras se a internet falhar.</p></div>
+            <div class="step-card"><span class="step-number">3</span><b>Perceber</b><p class="small-copy">Compara limites, sensores próximos, evolução e sinais de avaria.</p></div>
+            <div class="step-card"><span class="step-number">4</span><b>Apoiar</b><p class="small-copy">Explica o alerta e mostra opções; a pessoa responsável escolhe.</p></div>
+          </div>
+        </div>
+        <div class="visual chart" style="padding:24px">
+          <div class="micro-label">Uma visão comum da operação</div>
+          <div style="display:grid;gap:12px;margin-top:22px">
+            <div class="stack-row"><span class="stack-icon">°C</span><span><strong>Mapa de calor</strong><small>Cores mostram a temperatura em cada sensor.</small></span><span class="right">ver</span></div>
+            <div class="stack-row"><span class="stack-icon">!</span><span><strong>Alertas explicados</strong><small>O que mudou, onde e porquê.</small></span><span class="right">entender</span></div>
+            <div class="stack-row"><span class="stack-icon">↗</span><span><strong>Opções para agir</strong><small>Risco, arejamento e ordem dos silos.</small></span><span class="right">decidir</span></div>
+          </div>
+          <p class="small-copy" style="margin:18px 0 0">OPC UA é a linguagem de comunicação entre equipamentos industriais e software. O simulador permite demonstrar o sistema sem sensores reais.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> SQLite é uma base de dados leve guardada num ficheiro local. “Buffer” é a fila que mantém as leituras à espera de serem enviadas.</aside>
+      </section>
+
+      <section class="slide" id="slide-7" data-number="07" aria-label="Slide 7 de 12">
+        <div class="copy">
+          <p class="eyebrow">Antecipar</p>
+          <h2>Perceber a subida antes de chegar ao <span class="accent">limite.</span></h2>
+          <p class="lead">Em vez de olhar só para a temperatura de agora, o SiloWatch observa o ritmo da subida e estima quanto tempo pode faltar.</p>
+          <p><span class="demo-badge">● cenário ilustrativo de demonstração</span></p>
+          <div class="metric-row">
+            <div class="metric-card"><span>S3 · C2 · N4</span><strong>+0,8 °C/dia</strong><small>subida encenada no exemplo</small></div>
+            <div class="metric-card"><span>Limite crítico</span><strong>32 °C</strong><small>a leitura ainda está abaixo</small></div>
+          </div>
+          <p class="small-copy" style="margin-top:12px">S3 = silo · C2 = cabo · N4 = nível do sensor.</p>
+        </div>
+        <div class="visual chart">
+          <div class="chart-top">
+            <span><strong>Temperatura e previsão</strong><small>Trajectória ilustrativa do sensor</small></span>
+            <span class="chart-badge">ATENÇÃO</span>
+          </div>
+          <svg viewBox="0 0 520 260" role="img" aria-label="Gráfico ilustrativo de uma tendência a subir em direcção ao limite crítico de 32 graus">
+            <defs>
+              <linearGradient id="chartFill" x1="0" y1="55" x2="0" y2="220" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8DBA72" stop-opacity=".2"/><stop offset="1" stop-color="#8DBA72" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M45 45H496M45 100H496M45 155H496M45 210H496" stroke="#E7EBE3" stroke-width="1"/>
+            <text x="4" y="49" fill="#728078" font-size="10">32°</text>
+            <text x="4" y="104" fill="#728078" font-size="10">30°</text>
+            <text x="4" y="159" fill="#728078" font-size="10">28°</text>
+            <text x="4" y="214" fill="#728078" font-size="10">26°</text>
+            <path d="M45 45H496" stroke="#D65B4A" stroke-width="1.5" stroke-dasharray="6 6"/>
+            <text x="386" y="35" fill="#B64D40" font-size="10" font-weight="700">limite crítico</text>
+            <path d="M45 205C102 199 126 184 173 174S246 146 289 139 350 133 389 133V210H45V205Z" fill="url(#chartFill)"/>
+            <path d="M45 205C102 199 126 184 173 174S246 146 289 139 350 133 389 133" fill="none" stroke="#4E9167" stroke-width="3" stroke-linecap="round"/>
+            <path d="M389 133 496 45" stroke="#4E9167" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/>
+            <circle cx="389" cy="133" r="6" fill="#fff" stroke="#E5A436" stroke-width="4"/>
+            <circle cx="496" cy="45" r="6" fill="#fff" stroke="#D65B4A" stroke-width="4"/>
+            <text x="347" y="155" fill="#526257" font-size="10">agora</text>
+            <text x="426" y="68" fill="#526257" font-size="10">previsão</text>
+            <text x="45" y="241" fill="#89938B" font-size="10">histórico</text>
+            <text x="438" y="241" fill="#89938B" font-size="10">tempo →</text>
+          </svg>
+          <div class="chart-caption"><span><strong style="color:#85520a">Pode chegar ao limite em ~4 dias</strong></span><span>ainda abaixo do limite</span></div>
+          <p class="small-copy" style="margin:14px 0 0">É uma estimativa baseada nas leituras recentes, não uma certeza. Dá à equipa tempo para investigar.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> O sensor é S3.C2.N4 — silo 3, cabo 2, nível 4. A subida de 0,8 °C/dia e a previsão de quatro dias são encenadas na demonstração, não dados de uma instalação real.</aside>
+      </section>
+
+      <section class="slide" id="slide-8" data-number="08" aria-label="Slide 8 de 12">
+        <div class="copy">
+          <p class="eyebrow">Decidir com contexto</p>
+          <h2>Do alerta à pergunta prática: <span class="accent">o que fazemos agora?</span></h2>
+          <p class="lead">O SiloWatch ajuda a comparar opções do dia-a-dia da operação — sem escolher pela equipa.</p>
+          <div class="stack" style="margin-top:24px">
+            <div class="stack-row"><span class="stack-icon">☀</span><span><strong>Arejar o grão?</strong><small>Verifica a previsão do tempo e a energia necessária.</small></span><span class="right">ventilar</span></div>
+            <div class="stack-row"><span class="stack-icon">Kz</span><span><strong>Quanto pode estar em risco?</strong><small>Estima toneladas e valor, com os preços definidos.</small></span><span class="right">impacto</span></div>
+            <div class="stack-row"><span class="stack-icon">↕</span><span><strong>Qual silo tratar primeiro?</strong><small>Ordena a prioridade e explica o motivo.</small></span><span class="right">prioridade</span></div>
+          </div>
+          <p class="small-copy" style="margin-top:13px">Kz = kwanzas angolanos. Valores ilustrativos, não uma garantia de perda ou poupança.</p>
+        </div>
+        <div class="visual">
+          <div class="visual-card" style="background:#eff4e8">
+            <span class="demo-badge">exemplo fictício · Silo S3</span>
+            <div style="margin-top:19px;color:#758078;font-size:11px">Estimativa de impacto</div>
+            <div style="display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;margin-top:5px">
+              <strong style="font-size:clamp(39px,5vw,61px);letter-spacing:-.07em;color:#173b2d">17 t</strong>
+              <strong style="font-size:clamp(25px,3vw,37px);letter-spacing:-.06em;color:#173b2d">4,7 M Kz</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#78837a;font-size:10px">
+              <span>grão em risco</span><span>valor estimado</span>
+            </div>
+            <div style="height:1px;margin:20px 0;background:#d9e2d2"></div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="stack-icon" style="flex:0 0 36px">↗</span>
+              <span><strong style="font-size:12px">Janela de arejamento</strong><small style="display:block;margin-top:4px;color:#718078;font-size:10px">Quando fazer circular ar pelo grão.</small></span>
+            </div>
+          </div>
+          <p class="small-copy" style="margin:13px 4px 0">A meteorologia vem do Open-Meteo, um serviço de previsão do tempo. A equipa confirma as condições e decide.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Open-Meteo fornece a previsão meteorológica. “Arejamento” é fazer circular ar pelo grão; a recomendação considera as condições do ar e a energia. Os valores do exemplo são estimativas fictícias.</aside>
+      </section>
+
+      <section class="slide" id="slide-9" data-number="09" aria-label="Slide 9 de 12">
+        <div class="copy">
+          <p class="eyebrow">A equipa no centro</p>
+          <h2>Cada alerta tem um caminho claro até à <span class="accent">resolução.</span></h2>
+          <p class="lead">A pessoa responsável percebe o motivo, assume o alerta, regista o que fez e acompanha o resultado.</p>
+          <div class="flow-card" style="margin-top:24px">
+            <div class="micro-label" style="color:#d3ef7c">Ciclo do alerta</div>
+            <div class="flow" style="grid-template-columns:repeat(4,1fr);margin-top:16px">
+              <div class="flow-step"><small>01</small><strong>Novo</strong><span>Ver o que aconteceu.</span></div>
+              <div class="flow-step"><small>02</small><strong>Assumido</strong><span>Uma pessoa confirma que vai tratar.</span></div>
+              <div class="flow-step"><small>03</small><strong>Em tratamento</strong><span>Registar a acção tomada.</span></div>
+              <div class="flow-step"><small>04</small><strong>Resolvido</strong><span>Fechar e manter o histórico.</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="visual">
+          <div class="micro-label">Se ninguém responder: escalonamento</div>
+          <p class="small-copy">Escalonar é avisar um responsável seguinte para que um alerta importante não fique esquecido.</p>
+          <div class="stack" style="margin-top:17px">
+            <div class="stack-row"><span class="stack-icon">!</span><span><strong>Alerta crítico sem resposta</strong><small>O tempo começa a contar.</small></span><span class="right">crítico</span></div>
+            <div style="height:20px;margin-left:30px;border-left:2px solid #dfe8d7"></div>
+            <div class="stack-row"><span class="stack-icon">2h</span><span><strong>Avisa o Gestor</strong><small>Primeiro lembrete automático.</small></span><span class="right">2 horas</span></div>
+            <div style="height:20px;margin-left:30px;border-left:2px solid #dfe8d7"></div>
+            <div class="stack-row"><span class="stack-icon">6h</span><span><strong>Avisa também o Director</strong><small>Se o alerta continuar sem resposta.</small></span><span class="right">6 horas</span></div>
+          </div>
+          <p class="small-copy" style="margin:18px 2px 0">O email funciona na demonstração. SMS e WhatsApp são apenas simulados.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Os tempos de 2 h e 6 h são os valores por omissão e podem ser configurados. “Reconhecer” significa confirmar que alguém assumiu o alerta.</aside>
+      </section>
+
+      <section class="slide" id="slide-10" data-number="10" aria-label="Slide 10 de 12">
+        <div class="copy">
+          <p class="eyebrow">Feito para a fábrica</p>
+          <h2>Se a internet falhar, as leituras ficam guardadas. A fábrica mantém o <span class="accent">controlo.</span></h2>
+          <p class="lead">O gateway continua a recolher dados, guarda-os no local e envia-os quando a ligação regressa.</p>
+          <p class="small-copy">Gateway = computador de ligação entre os sensores da fábrica e o SiloWatch.</p>
+        </div>
+        <div class="visual role-list">
+          <div class="role-card"><span class="role-check">✓</span><span><strong>Só leitura</strong><small>O SiloWatch consulta sensores; não envia comandos.</small></span></div>
+          <div class="role-card"><span class="role-check">↗</span><span><strong>Ligações só para fora</strong><small>O gateway envia dados; não abre acesso à fábrica.</small></span></div>
+          <div class="role-card"><span class="role-check">↻</span><span><strong>Buffer em SQLite</strong><small>Fila guardada num ficheiro local até a internet voltar.</small></span></div>
+          <div class="role-card"><span class="role-check">◇</span><span><strong>Reenvio idempotente</strong><small>“Idempotente” = reenviar sem criar leituras duplicadas.</small></span></div>
+          <div class="role-card"><span class="role-check">⌑</span><span><strong>Acesso por perfil e unidade</strong><small>Cada pessoa vê as unidades que lhe foram atribuídas.</small></span></div>
+          <div class="role-card"><span class="role-check">●</span><span><strong>Chave protegida com SHA-256</strong><small>Guarda uma impressão digital da chave, não o texto original.</small></span></div>
+          <p class="small-copy" style="grid-column:1/-1;margin:7px 3px 0">SQLite é uma base de dados leve num ficheiro. O sistema complementa a fábrica; não a controla.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> SHA-256 transforma a chave num resumo digital para verificação. A chave original do gateway não fica guardada como texto.</aside>
+      </section>
+
+      <section class="slide" id="slide-11" data-number="11" aria-label="Slide 11 de 12">
+        <div class="copy">
+          <p class="eyebrow">Um exemplo que se pode explorar</p>
+          <h2>Ver o silo. Perceber o alerta. Escolher o <span class="accent">próximo passo.</span></h2>
+          <p class="lead">A demonstração permite acompanhar a história completa, desde o primeiro sinal até à decisão da equipa.</p>
+          <p><span class="demo-badge">dados e valores fictícios para demonstração</span></p>
+          <p class="small-copy">O ponto quente é simulado: pode-se ver o aviso mudar de estado sem recarregar o painel.</p>
+        </div>
+        <div class="visual">
+          <div class="visual-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span><strong style="font-size:14px">Moagem de milho</strong><small style="display:block;margin-top:4px;color:#78837a;font-size:10px">Benguela · demonstração</small></span>
+              <span class="pill"><span class="dot"></span> gateway online</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:22px">
+              <div class="metric-card"><span>Silo S1</span><strong style="font-size:20px">1 000 t</strong><small>capacidade</small></div>
+              <div class="metric-card"><span>Silo S2</span><strong style="font-size:20px">1 000 t</strong><small>capacidade</small></div>
+              <div class="metric-card" style="border-color:#e7c77f;background:#fff8e9"><span>Silo S3</span><strong style="font-size:20px">Atenção</strong><small>tendência subida</small></div>
+              <div class="metric-card"><span>Silo S4</span><strong style="font-size:20px">1 000 t</strong><small>capacidade</small></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #e3e7df;margin-top:18px;padding-top:14px">
+              <span><strong style="font-size:11px">192 sensores</strong><small style="display:block;margin-top:3px;color:#78837a;font-size:9px">sistema de demonstração</small></span>
+              <span style="color:#7c887e;font-size:10px">+ 2 silos de trigo no Lobito</span>
+            </div>
+          </div>
+          <p class="small-copy" style="margin:12px 4px 0">O cenário serve para explicar o produto; não representa dados de uma instalação real.</p>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Contextualize que a moagem, os silos e as medições são fictícios. A demonstração não representa um cliente real.</aside>
+      </section>
+
+      <section class="slide dark" id="slide-12" data-number="12" aria-label="Slide 12 de 12">
+        <div class="copy final-copy">
+          <p class="eyebrow">Em resumo</p>
+          <h2>Mais tempo para perceber. Mais contexto para <span class="accent">decidir.</span></h2>
+          <p class="lead">O SiloWatch liga sensores, análise e operação para ajudar a proteger o grão — mantendo as pessoas no comando.</p>
+          <div class="final-list">
+            <span>Detecta tendências</span><span>Explica os alertas</span><span>Mostra o impacto</span><span>Apoia a próxima acção</span>
+          </div>
+          <p style="margin-top:30px;color:#d3e2d5;font-size:13px">SiloWatch <span style="color:#d3ef7c">·</span> camada de decisão, não de controlo.</p>
+        </div>
+        <div class="visual">
+          <div class="visual-card" style="padding:27px;background:rgb(255 255 255 / 7%);border-color:rgb(255 255 255 / 15%)">
+            <div class="micro-label" style="color:#d3ef7c">A ideia em 10 segundos</div>
+            <div style="display:grid;gap:11px;margin-top:20px">
+              <div style="display:flex;align-items:center;gap:12px;color:#eef4ed"><span class="step-number">1</span><span>Os sensores já recolhem dados.</span></div>
+              <div style="display:flex;align-items:center;gap:12px;color:#eef4ed"><span class="step-number">2</span><span>O SiloWatch encontra sinais de risco.</span></div>
+              <div style="display:flex;align-items:center;gap:12px;color:#eef4ed"><span class="step-number">3</span><span>A equipa escolhe como agir.</span></div>
+            </div>
+            <div style="height:1px;margin:22px 0;background:rgb(255 255 255 / 15%)"></div>
+            <p style="margin:0;color:#d3ef7c;font-size:13px;font-weight:700">O grão é o activo. A decisão é humana.</p>
+          </div>
+        </div>
+        <aside class="speaker-note"><b>Nota:</b> Feche com a frase central e convide a audiência a ver a demonstração: começar no painel, criar o ponto quente e acompanhar o fluxo até à decisão.</aside>
+      </section>
+    </main>
+
+    <footer class="controls" aria-label="Controlos da apresentação">
+      <div class="control-hint"><span>navegar</span><kbd>←</kbd><kbd>→</kbd><kbd>espaço</kbd></div>
+      <div class="control-actions">
+        <button class="button icon" id="previousButton" type="button" aria-label="Slide anterior" title="Anterior (←)">‹</button>
+        <span class="slide-counter" id="slideCounter" aria-live="polite">01 / 12</span>
+        <button class="button icon primary" id="nextButton" type="button" aria-label="Próximo slide" title="Seguinte (→)">›</button>
+      </div>
+      <div class="dot-nav" id="dotNav" aria-label="Escolher slide"></div>
+      <div class="progress-track" role="progressbar" aria-label="Progresso da apresentação" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const body = document.body;
+      const deck = document.getElementById("deck");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const previousButton = document.getElementById("previousButton");
+      const nextButton = document.getElementById("nextButton");
+      const counter = document.getElementById("slideCounter");
+      const progress = document.getElementById("progressFill");
+      const progressTrack = document.querySelector(".progress-track");
+      const dotNav = document.getElementById("dotNav");
+      const readingToggle = document.getElementById("readingToggle");
+      const notesToggle = document.getElementById("notesToggle");
+      let activeIndex = 0;
+      let readingMode = false;
+
+      const dots = slides.map((slide, index) => {
+        const button = document.createElement("button");
+        button.className = "dot-button";
+        button.type = "button";
+        button.setAttribute("aria-label", `Ir para o slide ${index + 1}: ${slide.dataset.number}`);
+        button.addEventListener("click", () => showSlide(index));
+        dotNav.append(button);
+        return button;
+      });
+
+      function updateControls(index) {
+        activeIndex = index;
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("is-active", i === index);
+          slide.setAttribute("aria-hidden", String(!readingMode && i !== index));
+        });
+        dots.forEach((dot, i) => {
+          if (i === index) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
+        });
+        const current = String(index + 1).padStart(2, "0");
+        counter.textContent = `${current} / ${slides.length}`;
+        progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+        progressTrack.setAttribute("aria-valuenow", String(index + 1));
+        previousButton.disabled = index === 0;
+        nextButton.disabled = index === slides.length - 1;
+        previousButton.style.opacity = index === 0 ? ".45" : "1";
+        nextButton.style.opacity = index === slides.length - 1 ? ".45" : "1";
+        history.replaceState(null, "", `#slide-${index + 1}`);
+      }
+
+      function showSlide(index) {
+        const boundedIndex = Math.max(0, Math.min(slides.length - 1, index));
+        if (readingMode) {
+          slides[boundedIndex].scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          updateControls(boundedIndex);
+        }
+      }
+
+      previousButton.addEventListener("click", () => showSlide(activeIndex - 1));
+      nextButton.addEventListener("click", () => showSlide(activeIndex + 1));
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+
+      readingToggle.addEventListener("click", () => {
+        readingMode = !readingMode;
+        body.classList.toggle("reading-mode", readingMode);
+        deck.classList.toggle("reading-mode", readingMode);
+        readingToggle.setAttribute("aria-pressed", String(readingMode));
+        readingToggle.textContent = readingMode ? "Apresentar" : "Ler tudo";
+        if (readingMode) {
+          slides.forEach(slide => slide.setAttribute("aria-hidden", "false"));
+          deck.scrollTop = 0;
+          slides[0].scrollIntoView({ block: "start" });
+        } else {
+          updateControls(activeIndex);
+          deck.scrollTop = 0;
+        }
+      });
+
+      notesToggle.addEventListener("click", () => {
+        const showing = body.classList.toggle("show-notes");
+        notesToggle.setAttribute("aria-pressed", String(showing));
+        notesToggle.textContent = showing ? "Ocultar notas" : "Notas";
+      });
+
+      document.addEventListener("keydown", event => {
+        if (readingMode || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(activeIndex + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(activeIndex - 1);
+        } else if (event.key === "Home") {
+          showSlide(0);
+        } else if (event.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      let touchStartX = 0;
+      deck.addEventListener("touchstart", event => {
+        touchStartX = event.changedTouches[0].screenX;
+      }, { passive: true });
+      deck.addEventListener("touchend", event => {
+        if (readingMode) return;
+        const delta = event.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(delta) > 65) showSlide(activeIndex + (delta < 0 ? 1 : -1));
+      }, { passive: true });
+
+      const observer = new IntersectionObserver(entries => {
+        if (!readingMode) return;
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) updateControls(slides.indexOf(visible.target));
+      }, { root: deck, threshold: [0.55, 0.75] });
+      slides.forEach(slide => observer.observe(slide));
+
+      const requestedSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      updateControls(Number.isInteger(requestedSlide) && requestedSlide >= 0 ? requestedSlide : 0);
+    })();
+  </script>
+</body>
+</html>
