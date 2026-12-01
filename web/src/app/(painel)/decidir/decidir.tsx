@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArejamentoUnidadePainel } from "@/components/arejamento-unidade";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { EscoamentoUnidade } from "@/components/escoamento";
 import type { Painel } from "@/lib/tipos";
 
@@ -14,7 +15,7 @@ export function Decidir({ unidadeInicial, separadorInicial }: { unidadeInicial: 
   const { data: painel, error } = useSWR<Painel>("painel");
   const [escolhida, setEscolhida] = useState<string | null>(unidadeInicial);
 
-  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
+  if (error && (!painel || !podeManterDadosAnteriores(error))) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
   if (!painel) return <Skeleton className="h-96 w-full rounded-xl" />;
   if (painel.unidades.length === 0) return <Alert><AlertDescription>Não tem acesso a nenhuma unidade.</AlertDescription></Alert>;
 
@@ -22,6 +23,7 @@ export function Decidir({ unidadeInicial, separadorInicial }: { unidadeInicial: 
 
   return (
     <div className="space-y-6">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <div className="space-y-3">
         <div>
           <h1 className="text-2xl font-semibold">Decidir</h1>

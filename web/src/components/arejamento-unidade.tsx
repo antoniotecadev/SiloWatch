@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { EstadoBadge } from "@/components/estado";
 import { pode, useUtilizador } from "@/components/sessao-provider";
 import { enviar } from "@/lib/cliente";
@@ -32,13 +33,14 @@ export function ArejamentoUnidadePainel({ unidadeId }: { unidadeId: string }) {
   const { data, error } = useSWR<ArejamentoUnidade>(chave);
   const utilizador = useUtilizador();
 
-  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
+  if (error && (!data || !podeManterDadosAnteriores(error))) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
   if (!data) return <Skeleton className="h-96 w-full rounded-xl" />;
 
   const principal = data.silos.find((s) => s.janelas.length > 0);
 
   return (
     <div className="space-y-6">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div>

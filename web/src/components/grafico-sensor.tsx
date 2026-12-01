@@ -5,6 +5,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis }
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { EstadoBadge } from "@/components/estado";
 import { dataHora, graus, hora, numero } from "@/lib/formato";
 import type { GraficoSensor } from "@/lib/tipos";
@@ -24,7 +25,7 @@ type Ponto = { t: number; media?: number; faixa?: [number, number]; previsao?: n
 export function GraficoSensorPainel({ sensorId }: { sensorId: string }) {
   const { data, error } = useSWR<GraficoSensor>(`sensores/${sensorId}/grafico?horas=72`);
 
-  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
+  if (error && (!data || !podeManterDadosAnteriores(error))) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
   if (!data) return <Skeleton className="h-80 w-full" />;
 
   const pontos: Ponto[] = [
@@ -38,6 +39,7 @@ export function GraficoSensorPainel({ sensorId }: { sensorId: string }) {
 
   return (
     <div className="space-y-4">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <div className="flex flex-wrap items-center gap-2">
         <EstadoBadge estado={data.estado} />
         <span className="text-sm text-muted-foreground">

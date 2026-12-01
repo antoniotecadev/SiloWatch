@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { BarraRisco, EstadoBadge, SeveridadeBadge } from "@/components/estado";
 import { GraficoSensorPainel } from "@/components/grafico-sensor";
 import { MapaCalor } from "@/components/mapa-calor";
@@ -25,7 +26,7 @@ export function DetalheSilo({ id }: { id: string }) {
   const [sensor, setSensor] = useState<SensorMapa | null>(null);
   const utilizador = useUtilizador();
 
-  if (error) {
+  if (error && (!mapa || !podeManterDadosAnteriores(error))) {
     return (
       <Alert variant="destructive">
         <AlertTitle>{error.estado === 403 ? "Sem acesso" : "Não foi possível carregar o silo"}</AlertTitle>
@@ -37,6 +38,7 @@ export function DetalheSilo({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <div className="space-y-3">
         <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> Painel

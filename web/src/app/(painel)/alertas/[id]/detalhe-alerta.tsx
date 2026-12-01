@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { SeveridadeBadge } from "@/components/estado";
 import { pode, useUtilizador } from "@/components/sessao-provider";
 import { enviar } from "@/lib/cliente";
@@ -35,7 +36,7 @@ export function DetalheAlerta({ id }: { id: string }) {
   const utilizador = useUtilizador();
   const [aCorrer, setACorrer] = useState(false);
 
-  if (error) {
+  if (error && (!data || !podeManterDadosAnteriores(error))) {
     return (
       <Alert variant="destructive">
         <AlertTitle>{error.estado === 404 ? "Alerta não encontrado" : error.estado === 403 ? "Sem acesso" : "Erro"}</AlertTitle>
@@ -62,6 +63,7 @@ export function DetalheAlerta({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <Link href="/alertas" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Alertas
       </Link>

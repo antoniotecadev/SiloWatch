@@ -6,6 +6,7 @@ import { Bell, Coins, OctagonAlert, Radio, Scale, Unplug, WifiOff } from "lucide
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { BarraRisco, EstadoBadge } from "@/components/estado";
 import { haQuanto, kwanzas, numero, toneladas } from "@/lib/formato";
 import type { Painel, PainelGateway, PainelSilo } from "@/lib/tipos";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 export function VisaoGeral() {
   const { data: painel, error } = useSWR<Painel>("painel");
 
-  if (error) {
+  if (error && (!painel || !podeManterDadosAnteriores(error))) {
     return (
       <Alert variant="destructive">
         <AlertTitle>Não foi possível carregar o painel</AlertTitle>
@@ -26,6 +27,7 @@ export function VisaoGeral() {
 
   return (
     <div className="space-y-8">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Painel</h1>

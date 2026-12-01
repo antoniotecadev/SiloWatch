@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AvisoActualizacaoFalhada, podeManterDadosAnteriores } from "@/components/aviso-actualizacao";
 import { EstadoBadge } from "@/components/estado";
 import { data, kwanzas, numero, toneladas } from "@/lib/formato";
 import type { PosicaoEscoamento } from "@/lib/tipos";
@@ -23,12 +24,13 @@ const CRITERIOS: Record<PosicaoEscoamento["criterio"], string> = {
 export function EscoamentoUnidade({ unidadeId }: { unidadeId: string }) {
   const { data: ordem, error } = useSWR<PosicaoEscoamento[]>(`escoamento?unidadeId=${unidadeId}`);
 
-  if (error) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
+  if (error && (!ordem || !podeManterDadosAnteriores(error))) return <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>;
   if (!ordem) return <Skeleton className="h-64 w-full rounded-xl" />;
   if (ordem.length === 0) return <Alert><AlertDescription>Nenhum silo com stock nesta unidade.</AlertDescription></Alert>;
 
   return (
     <div className="space-y-3">
+      {error && <AvisoActualizacaoFalhada erro={error} />}
       <p className="text-sm text-muted-foreground">
         Para vender ou moer primeiro o grão mais arriscado. Ordem: índice de risco, depois dias até ao crítico, depois
         humidade à entrada e, por fim, o mais antigo primeiro.

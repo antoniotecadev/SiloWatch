@@ -29,8 +29,6 @@ export function EventosProvider({ children }: { children: ReactNode }) {
           (chave === "painel" || chave.startsWith("alertas") || chave.startsWith("escoamento") || chave.includes("arejamento") ||
             chave.includes(evento.siloId) ||
             (evento.alertaId !== null && chave.includes(evento.alertaId)) || chave.startsWith("sensores/")),
-        undefined,
-        { revalidate: true },
       );
 
     const aoAnalisar = (m: MessageEvent<string>) => actualizar(JSON.parse(m.data) as EventoSiloWatch);
