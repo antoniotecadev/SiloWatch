@@ -6,6 +6,10 @@
 marca e sem nunca escrever na rede da fábrica. Prevê pontos quentes antes do limite crítico, recomenda
 quando arejar com a meteorologia real e indica que silo escoar primeiro, em toneladas e kwanzas.
 
+<p align="center">
+  <img src="web/public/SiloWatch.gif" alt="Prévia animada do sistema SiloWatch" width="900">
+</p>
+
 O SiloWatch é uma camada de decisão no **nível 3 da pirâmide ISA-95**. Não substitui sensores, PLCs nem o
 WinCC: lê os dados que eles já produzem e acrescenta análise, recomendação e visão de negócio.
 
