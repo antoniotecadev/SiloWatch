@@ -1,6 +1,6 @@
 # SiloWatch
 
-> **Novo no projecto?** [Comece pela apresentação interactiva (12 slides)](docs/apresentacao-silowatch.html) — explica o problema, a solução e como o SiloWatch funciona.
+> **Novo no projecto?** [Comece pela apresentação interactiva (12 slides)](https://antoniotecadev.github.io/SiloWatch/apresentacao-silowatch.html) — explica o problema, a solução e como o SiloWatch funciona.
 
 **Plataforma de decisão para armazenamento de grão.** Lê os sensores de temperatura dos silos, de qualquer
 marca e sem nunca escrever na rede da fábrica. Prevê pontos quentes antes do limite crítico, recomenda
