@@ -289,19 +289,55 @@ Crie um `.env` a partir do exemplo e **mude todos os valores**:
 | `SILOWATCH_JWT_CHAVE` | Chave secreta dos tokens de sessão (32+ caracteres aleatórios) |
 | `SILOWATCH_CHAVE_GATEWAY` | Chave do gateway de demonstração (32+ caracteres) |
 | `SILOWATCH_DEMO_PALAVRA_PASSE` | Palavra-passe dos utilizadores de demonstração |
+| `SILOWATCH_CARREGAR_DEMO` / `SILOWATCH_GERAR_HISTORICO` | `true` para dados e histórico de demonstração; `false` para uma instalação vazia |
+| `SILOWATCH_BOOTSTRAP_ADMIN_EMAIL` / `SILOWATCH_BOOTSTRAP_ADMIN_NOME` / `SILOWATCH_BOOTSTRAP_ADMIN_PALAVRA_PASSE` | Credenciais temporárias para criar o primeiro administrador numa base sem utilizadores |
 
 > A palavra-passe do SQL Server fica gravada na base de dados no primeiro arranque. Se a mudar depois,
 > recrie a base de dados com `docker compose down -v` (apaga os dados).
 
+### 5.3 Instalação sem dados de demonstração
+
+1. Copie `.env.example` para `.env`, defina `SILOWATCH_CARREGAR_DEMO=false` e
+   `SILOWATCH_GERAR_HISTORICO=false`.
+2. Preencha `SILOWATCH_BOOTSTRAP_ADMIN_EMAIL`, `SILOWATCH_BOOTSTRAP_ADMIN_NOME` e
+   `SILOWATCH_BOOTSTRAP_ADMIN_PALAVRA_PASSE` com os dados do administrador inicial. A palavra-passe deve ter
+   pelo menos 8 caracteres, maiúsculas, minúsculas, números e símbolos. Mantenha o `.env` fora do Git.
+3. Se pretende apagar uma base de dados já existente e começar mesmo do zero, execute:
+
+   ```bash
+   docker compose down -v
+   ```
+
+   **Atenção:** este comando apaga permanentemente os dados do SQL Server e o buffer persistente do gateway.
+   Não o execute se precisar de conservar qualquer dado.
+4. Inicie os serviços sem o gateway simulador:
+
+   ```bash
+   docker compose up --build -d sqlserver mailpit api web
+   ```
+
+5. Entre no dashboard com o email e a palavra-passe definidos. Depois de confirmar o acesso, remova as três
+   variáveis `SILOWATCH_BOOTSTRAP_ADMIN_*` do `.env` e recrie a API para retirar a palavra-passe do contentor:
+
+   ```bash
+   docker compose up -d --force-recreate api
+   ```
+
+O administrador só é criado quando a tabela de utilizadores está vazia; arranques seguintes não substituem
+nem recriam essa conta. Se a base estiver vazia e as credenciais de bootstrap não estiverem completas, a API
+falha explicitamente no arranque. Sem o gateway simulador não haverá leituras até configurar e ligar um gateway
+real; os cadastros e o stock podem ser feitos pela API em `/scalar`.
+
 Em produção, sirva o dashboard por **HTTPS** (atrás de um proxy como o Caddy ou o Nginx) e defina
 `COOKIE_SEGURO=true` no serviço `web`.
 
-### 5.3 Referência (API, `src/SiloWatch.Api/appsettings*.json`)
+### 5.4 Referência (API, `src/SiloWatch.Api/appsettings*.json`)
 
 | Chave | Omissão | Para que serve |
 | --- | --- | --- |
 | `ConnectionStrings:SiloWatch` | SQL Server local | Ligação à base de dados (use `127.0.0.1` e não `localhost`) |
 | `BaseDados:AplicarMigracoesNoArranque` / `CarregarDadosDemonstracao` | `true` | Cria e actualiza a base de dados e os dados de demonstração no arranque |
+| `BootstrapAdmin:Email` / `Nome` / `PalavraPasse` | — | Dados opcionais do primeiro administrador; usados apenas se ainda não existir nenhum utilizador |
 | `Demo:GerarHistoricoInicial` | `true` em dev | Gera 96 h de leituras com o simulador (o motor precisa de 72 h) |
 | `Demo:PalavraPasse` | — | Palavra-passe dos utilizadores de demonstração (sem ela, não são criados) |
 | `Jwt:Chave` | — | Chave dos tokens (obrigatória: sem ela a API não arranca) |

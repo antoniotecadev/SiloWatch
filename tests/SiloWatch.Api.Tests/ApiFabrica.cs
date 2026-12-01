@@ -32,6 +32,8 @@ public sealed class ApiFabrica : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
+    public string LigacaoSqlServer => _sql.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await _sql.StartAsync();
